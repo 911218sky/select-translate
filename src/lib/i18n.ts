@@ -89,6 +89,7 @@ export type MessageKey =
   | "bubbleSpeakTarget"
   | "bubbleOptions"
   | "bubbleMore"
+  | "bubbleTruncated"
   | "contextMenu"
   | "errorEmpty"
   | "errorGoogle"
@@ -98,6 +99,49 @@ export type MessageKey =
   | "errorUnknown"
   | "errorTimeout"
   | "errorSpeak"
+  | "providerChrome"
+  | "enableHistory"
+  | "enableHistoryDesc"
+  | "historyTitle"
+  | "historyListTitle"
+  | "historyDesc"
+  | "historySearch"
+  | "historyExportJson"
+  | "historyExportCsv"
+  | "historyClear"
+  | "favoritesTitle"
+  | "historyEmpty"
+  | "favoritesEmpty"
+  | "historyRemove"
+  | "disabledSites"
+  | "disabledSitesDesc"
+  | "disabledSitesPlaceholder"
+  | "disabledSitesSave"
+  | "recentLangs"
+  | "allLangs"
+  | "bubbleCopy"
+  | "bubbleCopied"
+  | "bubbleFavorite"
+  | "bubbleFavorited"
+  | "bubbleCompare"
+  | "bubbleComparing"
+  | "bubbleReplace"
+  | "bubbleDisableSite"
+  | "bubbleEnableSite"
+  | "bubbleDefinitions"
+  | "bubbleExamples"
+  | "bubbleAlternatives"
+  | "bubbleTooLong"
+  | "bubbleTranslateFirst"
+  | "popupTooLong"
+  | "popupCopy"
+  | "warningTruncated"
+  | "warningBackupTruncated"
+  | "warningLlmFallback"
+  | "warningChromeFallback"
+  | "howto5"
+  | "contextMenuInput"
+  | "errorChromeUnavailable"
   | "warningFallback";
 
 type Catalog = Record<MessageKey, string>;
@@ -123,7 +167,7 @@ const ZH: Catalog = {
   uiLanguageZh: "繁體中文",
   uiLanguageEn: "English",
   provider: "翻譯來源",
-  providerDesc: "預設用 Google 翻譯。也可改成自己的 OpenAI、Claude 或 Gemini 相容節點。",
+  providerDesc: "預設用 Google 翻譯；也可選 Chrome 內建離線翻譯，或自己的 OpenAI、Claude、Gemini 相容節點。",
   providerGoogle: "Google 翻譯",
   providerLlm: "自訂 LLM",
   llmProvider: "API 格式",
@@ -149,22 +193,22 @@ const ZH: Catalog = {
   errorLlmPermission: "沒有權限連到這個 LLM 節點",
   errorLlmNetwork: "無法連線到這個 LLM 節點，請確認網址與網路",
   errorLlmNotJson: "節點回傳的不是 JSON，請確認 API 節點網址是否正確",
-  errorLlmEndpoint: "API 節點網址無效，請使用完整的 http:// 或 https:// 網址",
+  errorLlmEndpoint: "API 節點網址無效：請用 https://（本機 localhost 可用 http://）",
   translation: "翻譯",
   targetLang: "目標語言",
   targetLangDesc: "選取文字後預設翻成這個語言。",
   sourceLang: "來源語言",
   sourceLangDesc: "通常保持自動偵測即可。",
   trigger: "觸發方式",
-  triggerDesc: "選取後直接翻譯，或改成只用右鍵／快捷鍵。",
+  triggerDesc: "選取後直接翻譯，或先顯示小按鈕、點了才翻譯（右鍵／Alt+T 也可）。",
   triggerAuto: "選取後直接顯示譯文",
-  triggerButton: "僅右鍵或 Alt+T 時翻譯",
+  triggerButton: "顯示浮動按鈕，點了才翻譯",
   skipInputs: "略過輸入框",
   skipInputsDesc: "在搜尋欄、表單或文字框裡反白時不跳出翻譯。",
   enableTts: "啟用朗讀",
   enableTtsDesc: "在氣泡裡點喇叭，用 Google 翻譯的語音朗讀。",
   maxChars: "單次最多字數",
-  maxCharsDesc: "超過這個長度會截斷後再翻譯。",
+  maxCharsDesc: "選取超過這個字數時不會自動送出翻譯，會先詢問是否只翻前段，避免一次框選幾萬字全部送出。",
   howto: "使用方式",
   howto1: "在網頁反白文字，翻譯氣泡會自動出現。來源語言和目標語言相同，或譯文與原文相同時不會跳出。",
   howto2: "可在氣泡裡改來源／目標語言，或點喇叭朗讀。",
@@ -191,6 +235,7 @@ const ZH: Catalog = {
   bubbleSpeakTarget: "朗讀譯文",
   bubbleOptions: "擴充功能選項",
   bubbleMore: "更多 »",
+  bubbleTruncated: "已截斷至 $MAX$ 字元",
   contextMenu: "翻譯「%s」",
   errorEmpty: "沒有可翻譯的文字",
   errorGoogle: "Google 翻譯暫時無法使用（$STATUS$）",
@@ -200,6 +245,49 @@ const ZH: Catalog = {
   errorUnknown: "未知的訊息類型",
   errorTimeout: "翻譯逾時，請再試一次",
   errorSpeak: "無法朗讀，請稍後再試",
+  providerChrome: "Chrome 內建翻譯（離線）",
+  enableHistory: "記錄翻譯歷史",
+  enableHistoryDesc: "只存在這台電腦（不同步），可在下方查看、匯出或清除。收藏不受此開關影響。",
+  historyTitle: "歷史與收藏",
+  historyListTitle: "歷史",
+  historyDesc: "歷史與收藏只存在本機。搜尋、匯出或清除都在這裡。",
+  historySearch: "搜尋歷史或收藏",
+  historyExportJson: "匯出 JSON",
+  historyExportCsv: "匯出 CSV",
+  historyClear: "清除歷史",
+  favoritesTitle: "收藏",
+  historyEmpty: "尚無紀錄",
+  favoritesEmpty: "尚無收藏",
+  historyRemove: "移除",
+  disabledSites: "停用自動翻譯的網站",
+  disabledSitesDesc: "這些網站選字不會自動跳出氣泡（右鍵／Alt+T 仍可翻譯）。一行一個網域。",
+  disabledSitesPlaceholder: "example.com",
+  disabledSitesSave: "儲存網站清單",
+  recentLangs: "最近使用",
+  allLangs: "全部語言",
+  bubbleCopy: "複製譯文",
+  bubbleCopied: "已複製",
+  bubbleFavorite: "加入收藏",
+  bubbleFavorited: "已收藏",
+  bubbleCompare: "用另一引擎對照",
+  bubbleComparing: "對照翻譯中…",
+  bubbleReplace: "取代輸入框文字",
+  bubbleDisableSite: "在此網站停用",
+  bubbleEnableSite: "在此網站啟用",
+  bubbleDefinitions: "釋義",
+  bubbleExamples: "例句",
+  bubbleAlternatives: "其他譯法",
+  bubbleTooLong: "選取了 $COUNT$ 字，超過上限 $MAX$ 字。為避免一次送出太多文字，沒有自動翻譯。",
+  bubbleTranslateFirst: "只翻譯前 $MAX$ 字",
+  popupTooLong: "文字共 $COUNT$ 字，超過上限 $MAX$ 字。再按一次翻譯將只翻前 $MAX$ 字。",
+  popupCopy: "複製譯文",
+  warningTruncated: "已截斷至前 $MAX$ 字翻譯",
+  warningBackupTruncated: "備用來源只翻譯了前 500 字",
+  warningLlmFallback: "LLM 失敗，已改用 Google 翻譯",
+  warningChromeFallback: "Chrome 內建翻譯不可用，已改用 Google 翻譯",
+  howto5: "輸入框裡按 Alt+I 可翻譯並取代文字；氣泡裡可複製、收藏或用另一引擎對照。",
+  contextMenuInput: "翻譯輸入框文字",
+  errorChromeUnavailable: "Chrome 內建翻譯在這台裝置上不可用",
   warningFallback: "已改用備用翻譯來源"
 };
 
@@ -224,7 +312,7 @@ const EN: Catalog = {
   uiLanguageZh: "Traditional Chinese",
   uiLanguageEn: "English",
   provider: "Translator",
-  providerDesc: "Use Google Translate by default, or your own OpenAI, Claude, or Gemini-compatible endpoint.",
+  providerDesc: "Google Translate by default; or Chrome built-in offline translation, or your own OpenAI, Claude, or Gemini-compatible endpoint.",
   providerGoogle: "Google Translate",
   providerLlm: "Custom LLM",
   llmProvider: "API format",
@@ -250,22 +338,22 @@ const EN: Catalog = {
   errorLlmPermission: "This extension cannot reach that LLM endpoint",
   errorLlmNetwork: "Could not connect to the LLM endpoint. Check the URL and network.",
   errorLlmNotJson: "The endpoint returned HTML/text instead of JSON. Check the API URL.",
-  errorLlmEndpoint: "Invalid API endpoint. Use a full http:// or https:// URL.",
+  errorLlmEndpoint: "Invalid API endpoint. Use https:// (http:// is allowed for localhost only).",
   translation: "Translation",
   targetLang: "Target language",
   targetLangDesc: "Selected text is translated into this language by default.",
   sourceLang: "Source language",
   sourceLangDesc: "Keep automatic detection unless you need a fixed source.",
   trigger: "Trigger",
-  triggerDesc: "Translate as soon as you select text, or only via right-click / shortcut.",
+  triggerDesc: "Translate as soon as you select text, or show a small button first (right-click / Alt+T also works).",
   triggerAuto: "Show translation after selecting",
-  triggerButton: "Only translate with right-click or Alt+T",
+  triggerButton: "Show a floating button; translate on click",
   skipInputs: "Ignore text fields",
   skipInputsDesc: "Do not translate selections inside search boxes, forms, or editors.",
   enableTts: "Enable speech",
   enableTtsDesc: "Speaker buttons play Google Translate’s voice.",
   maxChars: "Character limit",
-  maxCharsDesc: "Longer selections are trimmed before translating.",
+  maxCharsDesc: "Selections longer than this are not sent automatically; you will be asked whether to translate only the first part, so selecting tens of thousands of characters never sends them all.",
   howto: "How to use",
   howto1: "Select text on a page. The bubble appears automatically, unless the source already matches the target language.",
   howto2: "Change languages in the bubble, or tap a speaker to listen.",
@@ -301,6 +389,50 @@ const EN: Catalog = {
   errorUnknown: "Unknown message type",
   errorTimeout: "Translation timed out. Please try again.",
   errorSpeak: "Could not play speech. Please try again.",
+  providerChrome: "Chrome built-in (offline)",
+  enableHistory: "Record translation history",
+  enableHistoryDesc: "Stored on this computer only (never synced). View, export, or clear it below. Favorites are unaffected.",
+  historyTitle: "History & favorites",
+  historyListTitle: "History",
+  historyDesc: "History and favorites stay on this device. Search, export, or clear them here.",
+  historySearch: "Search history or favorites",
+  historyExportJson: "Export JSON",
+  historyExportCsv: "Export CSV",
+  historyClear: "Clear history",
+  favoritesTitle: "Favorites",
+  historyEmpty: "No entries yet",
+  favoritesEmpty: "No favorites yet",
+  historyRemove: "Remove",
+  disabledSites: "Sites with auto-translate off",
+  disabledSitesDesc: "Selecting text on these sites will not auto-open the bubble (right-click / Alt+T still works). One domain per line.",
+  disabledSitesPlaceholder: "example.com",
+  disabledSitesSave: "Save site list",
+  recentLangs: "Recent",
+  allLangs: "All languages",
+  bubbleCopy: "Copy translation",
+  bubbleCopied: "Copied",
+  bubbleFavorite: "Add to favorites",
+  bubbleFavorited: "Saved",
+  bubbleCompare: "Compare with other engine",
+  bubbleComparing: "Comparing…",
+  bubbleReplace: "Replace input text",
+  bubbleDisableSite: "Disable on this site",
+  bubbleEnableSite: "Enable on this site",
+  bubbleDefinitions: "Definitions",
+  bubbleExamples: "Examples",
+  bubbleAlternatives: "Alternatives",
+  bubbleTooLong: "You selected $COUNT$ characters, over the $MAX$ limit. Nothing was sent automatically.",
+  bubbleTranslateFirst: "Translate first $MAX$ characters",
+  popupTooLong: "Text is $COUNT$ characters, over the $MAX$ limit. Press Translate again to translate only the first $MAX$.",
+  popupCopy: "Copy translation",
+  warningTruncated: "Truncated to the first $MAX$ characters",
+  warningBackupTruncated: "Fallback translator only translated the first 500 characters",
+  warningLlmFallback: "LLM failed; used Google Translate instead",
+  warningChromeFallback: "Chrome built-in translation unavailable; used Google Translate instead",
+  howto5: "Press Alt+I in a text field to translate and replace it; copy, favorite, or compare engines from the bubble.",
+  contextMenuInput: "Translate input text",
+  errorChromeUnavailable: "Chrome built-in translation is unavailable on this device",
+  bubbleTruncated: "Truncated to $MAX$ characters",
   warningFallback: "Using the fallback translator"
 };
 

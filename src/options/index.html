@@ -68,6 +68,7 @@
           </span>
           <select id="translator" name="translator">
             <option value="google">Google Translate</option>
+            <option value="chrome">Chrome built-in (offline)</option>
             <option value="llm">Custom LLM</option>
           </select>
         </label>
@@ -78,9 +79,14 @@
               <span class="setting-desc" data-i18n="llmProviderDesc">Choose the protocol your node speaks. Most proxies use OpenAI.</span>
             </span>
             <select id="llmProvider" name="llmProvider">
-              <option value="openai">OpenAI</option>
-              <option value="claude">Claude</option>
-              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI (Chat Completions)</option>
+              <option value="openai-responses">OpenAI (Responses API)</option>
+              <option value="claude">Claude (Anthropic)</option>
+              <option value="gemini">Gemini (Google)</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="ollama">Ollama (local)</option>
+              <option value="custom">Custom OpenAI-compatible</option>
             </select>
           </label>
           <label class="setting stack">
@@ -149,6 +155,23 @@
           </span>
           <input id="enableTts" name="enableTts" type="checkbox" class="switch" />
         </label>
+        <label class="setting">
+          <span>
+            <span class="setting-title" data-i18n="enableHistory">記錄翻譯歷史</span>
+            <span class="setting-desc" data-i18n="enableHistoryDesc">只存在這台電腦。</span>
+          </span>
+          <input id="enableHistory" name="enableHistory" type="checkbox" class="switch" />
+        </label>
+        <label class="setting stack">
+          <span>
+            <span class="setting-title" data-i18n="disabledSites">停用自動翻譯的網站</span>
+            <span class="setting-desc" data-i18n="disabledSitesDesc">一行一個網域。</span>
+          </span>
+          <textarea id="disabledSites" rows="3" spellcheck="false" data-i18n-placeholder="disabledSitesPlaceholder" placeholder="example.com"></textarea>
+        </label>
+        <div class="llm-actions">
+          <button type="button" id="disabledSitesSave" class="secondary" data-i18n="disabledSitesSave">儲存網站清單</button>
+        </div>
         <label class="setting stack">
           <span>
             <span class="setting-title" data-i18n="maxChars">單次最多字數</span>
@@ -164,7 +187,25 @@
           <li data-i18n="howto2">可在氣泡裡改來源／目標語言，或點喇叭朗讀。</li>
           <li data-i18n="howto3">也可以反白後按滑鼠右鍵，或用 Alt+T。</li>
           <li data-i18n="howto4">工具列圖示可直接貼上文字翻譯。</li>
+          <li data-i18n="howto5">輸入框裡按 Alt+I 可翻譯並取代文字。</li>
         </ol>
+      </section>
+      <section class="card">
+        <h2 data-i18n="historyTitle">歷史與收藏</h2>
+        <p class="section-desc" data-i18n="historyDesc">只存在本機。</p>
+        <label class="setting stack">
+          <span class="setting-title" data-i18n="historySearch">搜尋</span>
+          <input id="historySearch" type="search" spellcheck="false" />
+        </label>
+        <div class="llm-actions">
+          <button type="button" id="historyExportJson" class="secondary" data-i18n="historyExportJson">匯出 JSON</button>
+          <button type="button" id="historyExportCsv" class="secondary" data-i18n="historyExportCsv">匯出 CSV</button>
+          <button type="button" id="historyClear" class="secondary" data-i18n="historyClear">清除歷史</button>
+        </div>
+        <h3 data-i18n="favoritesTitle">收藏</h3>
+        <div id="favoritesList" class="library-list"></div>
+        <h3 data-i18n="historyListTitle">歷史</h3>
+        <div id="historyList" class="library-list"></div>
       </section>
     </main>
     <div id="toast" class="toast" hidden data-i18n="saved">已儲存</div>

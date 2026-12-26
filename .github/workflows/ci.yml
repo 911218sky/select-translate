@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,8 +20,42 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run typecheck
-      - run: npm run icons
-      - run: npm run pack
+      - name: Unit tests
+        run: npm test
+      - name: Typecheck (src + tests)
+        run: npm run typecheck
+      - name: Build and pack
+        run: npm run pack
+      - name: Repo sanity checks (version sync, manifest, i18n parity, zip contents)
+        run: npm run check
+      - name: Icon drift check
+        run: |
+          npm run icons
+          git diff --exit-code -- icons/ || {
+            echo "::error::Committed icons differ from icons/icon.svg. Run 'npm run icons' and commit the result."
+            exit 1
+          }
+      - name: Upload packed extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: select-translate-${{ github.sha }}
+          path: dist/select-translate-*.zip
+          if-no-files-found: error
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Non-blocking: dev-only transitive advisories should not turn CI red
+      # when there is nothing actionable in this repo. Findings stay visible
+      # in the job log.
+      - name: npm audit (high severity, non-blocking)
+        run: npm audit --audit-level=high
+        continue-on-error: true

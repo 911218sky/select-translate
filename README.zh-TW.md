@@ -1,101 +1,146 @@
-# 選字翻譯
+<div align="center">
+
+<img src="icons/icon128.png" width="96" height="96" alt="Select Translate 圖示">
+
+# Select Translate（選字翻譯）
+
+在任何網頁反白文字，譯文直接出現在旁邊的小氣泡裡。就這樣。
+
+[![CI](https://github.com/911218sky/select-translate/actions/workflows/ci.yml/badge.svg)](https://github.com/911218sky/select-translate/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/911218sky/select-translate)](https://github.com/911218sky/select-translate/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) · [繁體中文](README.zh-TW.md)
 
-在網頁上選取文字後，跳出類似 Google 翻譯的氣泡：原文、譯文、詞性、喇叭，以及語言選單。
+</div>
 
-<p align="center">
-  <img src="icons/icon128.png" width="96" height="96" alt="選字翻譯圖示">
-</p>
+我想要 Google 翻譯那個小氣泡，但不想用完整的 Google 翻譯。反白一個單字或
+一整段，譯文就出現在旁邊；單字會附詞典條目，想聽發音有喇叭按鈕。不用
+帳號、不用註冊。
 
 ## 功能
 
-- 選取後自動翻譯，或改成只用右鍵／`Alt+T`
-- 氣泡可改來源語言與目標語言
-- 來源語言和目標語言相同，或譯文與原文相同時不彈窗
-- 喇叭使用 Google 翻譯的語音（`translate.google.com/translate_tts`）
-- 可改接自己的 OpenAI、Claude 或 Gemini 相容 LLM 節點
-- 淺色、深色、跟隨系統、跟隨 Chrome 主題，也可自訂強調色
-- 介面只有英文與繁體中文，預設英文
-- 工具列彈窗、右鍵選單、`Alt+T`
+**閱讀**
 
-翻譯來源是 Google 的公開 `translate.googleapis.com` 端點。這個 API 沒有官方保證，失敗時會改走 MyMemory。單字通常會帶詞性；長句通常只有譯文。
+- 反白就翻譯；也可以改成先出現小浮動按鈕、點了才翻。雙擊單字也可以查。
+- 單字會顯示詞典條目，Google 有資料時還附音標、釋義、例句和其他常見譯法。
+- 支援 100 多種語言，最近用過的會排在清單最上面。
+- 段落換行會保留，由右至左的語言也會正確排版。
+- iframe 裡面也能用；右鍵或 `Alt+T` 一樣可以。
+- 如果你一次框選了超大一段文字（例如半篇文章），它**不會**全部送出去
+  翻譯。氣泡會告訴你選了幾個字，並問你要不要只翻前段，翻到你設定的
+  字數上限為止。
 
-## 從 GitHub 安裝
+**寫作**
 
-1. 打開最新的 [Release](https://github.com/911218sky/select-translate/releases/latest)
-2. 下載 `select-translate-*.zip`
-3. 解壓縮
-4. 開啟 `chrome://extensions`
-5. 打開「開發人員模式」
-6. 按「載入未封裝項目」，選解壓後的資料夾
+- 在輸入框按 `Alt+I`，可以翻譯你打的文字並直接取代。寫外文時很好用。
+- 工具列彈窗可以貼上文字翻譯，並顯示字數。
 
-推送 `v*` 標籤後，GitHub Actions 會自動打包，並把 zip 掛到 Release。
+**保存**
 
-## 從原始碼載入
+- 每個譯文都有複製按鈕。
+- 按星號把譯文加入收藏。歷史紀錄存在本機，之後找得到查過的字；兩者都
+  可以在設定頁搜尋、匯出（JSON／CSV），歷史也可以關閉。
+- 可以停用特定網站的自動翻譯（銀行、信箱，或任何不想讓選取文字離開
+  頁面的地方）。
 
-需要 **Node.js 22+**（見 `.nvmrc`）。
+**翻譯引擎**
+
+- 預設 Google 翻譯。
+- Chrome 內建離線翻譯（Chrome 138 以上），裝置上有該語言組合時可用。
+- 自己的 LLM：內建 OpenAI（Chat Completions 與 Responses API）、Claude、
+  Gemini、DeepSeek、OpenRouter、本機 Ollama 等預設，或任何 OpenAI 相容
+  節點。LLM 失敗時會自動改用 Google 並告訴你。氣泡裡也有對照按鈕，
+  可以在第一個引擎的譯文下面看第二個引擎怎麼翻。
+
+**朗讀**
+
+- 原文和譯文都有喇叭按鈕。長文會分段完整唸完，不會唸到一半停掉；
+  再點一次就停止。
+
+**外觀**
+
+- 淺色、深色、跟隨系統，或跟隨 Chrome 主題顏色；強調色可自訂。
+- 介面支援英文與繁體中文。
+
+## 安裝
+
+1. 從[最新 Release](https://github.com/911218sky/select-translate/releases/latest)
+   下載 `select-translate-*.zip`。
+2. 解壓縮到一個可以長期放著的資料夾。
+3. 開啟 `chrome://extensions`，打開**開發人員模式**。
+4. 按**載入未封裝項目**，選擇剛解壓縮的資料夾。
+
+升級時把新版解壓縮覆蓋舊資料夾，再重新載入擴充功能即可。設定、歷史和
+收藏都會保留。
+
+## 使用方式
+
+反白，閱讀。大部分就這樣。
+
+- 語言可以直接在氣泡裡改，改完會記住。
+- `Alt+T` 翻譯目前選取的文字，`Alt+I` 翻譯你正在打字的輸入框。兩個
+  快捷鍵都可以在 `chrome://extensions/shortcuts` 修改。
+- 如果文字本來就是目標語言，氣泡不會跳出來打擾。簡體 ↔ 繁體互轉會
+  正常翻譯，這本來就應該如此。
+
+## 設定
+
+全部都在設定頁（右鍵工具列圖示 → **選項**，或氣泡裡的連結）。
+
+- **觸發方式**：反白直接翻譯，或先顯示浮動按鈕。
+- **字數上限**（預設 2,000，最多 5,000）：超過的選取不會自動送出，
+  會先問你。
+- **翻譯引擎**：Google、Chrome 內建，或 LLM。用 LLM 時選一個預設、
+  貼上 API 金鑰，也可以從節點抓模型清單。金鑰只存在這台電腦，不會
+  同步。一般 `http://` 節點會被拒絕，本機 localhost 例外（Ollama
+  就是這樣運作的）。
+- **歷史紀錄**：預設開啟，存在本機，最多 200 筆。不想要可以關掉。
+- **停用網站**：一行一個網域。手動翻譯（右鍵／`Alt+T`）在這些網站
+  仍然可用。
+
+## 隱私，老實說
+
+你反白的文字會送到你選的引擎：Google 的翻譯節點、你的 LLM 服務商，
+或使用 Chrome 內建離線引擎時不送出任何地方。中間沒有我的伺服器，也
+沒有任何分析追蹤。歷史和收藏不會離開你的電腦，API 金鑰存在本機
+擴充功能儲存空間。
+
+有件事要先講清楚：這裡用的 Google 節點是公開的非官方介面，可能被
+限流或無預警變更。它失敗時擴充功能會重試，再改用 MyMemory 備援，
+並且會告訴你最後是誰回答的。
+
+## 開發
+
+需要 Node.js 22 以上。
 
 ```bash
 git clone https://github.com/911218sky/select-translate.git
 cd select-translate
-npm install
-npm test
-npm run icons
-npm run pack
+npm ci
+npm test          # 單元測試
+npm run typecheck # TypeScript 檢查（含 tests）
+npm run build     # 打包到 src/*/index.js
+npm run pack      # 在 dist/ 產生 release zip
+npm run check     # 版本同步、manifest、i18n 一致性、zip 內容檢查
+npm run icons     # 從 icons/icon.svg 重新產生 PNG 圖示
 ```
 
-然後在 `chrome://extensions` 載入 `dist/extension`。
+在 `chrome://extensions` 載入 `dist/extension`（先跑 `npm run pack`）
+或 repo 根目錄（先跑 `npm run build`）。改完程式要重新 build、重新
+載入擴充功能、重新整理頁面。
 
-本機開發也可在 `npm run build` 後直接載入專案根目錄。改過程式後，重新載入擴充功能並刷新網頁。
+純 TypeScript、不用框架，esbuild 把每個進入點（background、content、
+popup、options、offscreen）打包成 Chrome 能直接載入的單一檔案。
+專案結構和維護規則寫在 `AGENTS.md`。
 
-## 使用方式
+推送 `v*` tag 會觸發 release workflow：跑測試、型別檢查、打包、產生
+checksum，並建立附上 zip 的 GitHub Release。
 
-1. 在網頁反白文字
-2. 在氣泡裡看譯文
-3. 可改語言或點喇叭
-4. 在設定頁改主題、介面語言與觸發方式
+## 貢獻
 
-來源語言和目標語言相同時，氣泡不會出現。
-
-## 權限
-
-- `storage`：記住語言、主題與觸發方式
-- `contextMenus`：右鍵翻譯
-- `activeTab` / `scripting`：在目前分頁顯示氣泡
-- `offscreen`：朗讀
-- `translate.googleapis.com`、`translate.google.com`、`api.mymemory.translated.net`：翻譯與 Google 語音
-
-## 開發
-
-```bash
-npm test
-npm run typecheck
-npm run build
-npm run pack
-npm run icons
-```
-
-### 目錄結構
-
-```text
-src/                 擴充功能原始碼
-  background/        service worker
-  content/           網頁氣泡
-  popup/             工具列彈窗
-  options/           設定頁
-  offscreen/         語音播放
-  lib/               共用型別、i18n、主題、LLM、工具函式
-  styles/            共用 CSS
-icons/               正式圖示
-_locales/            Chrome 語系字串
-scripts/             建置與圖示工具
-tests/               單元測試
-examples/            本機示範頁
-design/              設計草稿（不會打包）
-```
-
-原始碼由 `esbuild` 打包成 Chrome 可載入的 IIFE。`_locales/` 與 `icons/` 留在專案根目錄，因為 Chrome 要求它們與 `manifest.json` 同層。
+歡迎開 issue 和 pull request。小而專注的修改最好審查。新增介面文字時
+請同時提供英文與繁體中文，CI 會檢查兩邊是否一致。
 
 ## 授權
 

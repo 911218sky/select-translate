@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "1.6.6",
+  "version": "1.7.0",
   "homepage_url": "https://github.com/911218sky/select-translate",
   "minimum_chrome_version": "116",
   "default_locale": "en",
@@ -34,7 +34,8 @@
     "contextMenus",
     "activeTab",
     "scripting",
-    "offscreen"
+    "offscreen",
+    "clipboardWrite"
   ],
   "host_permissions": [
     "https://translate.googleapis.com/*",
@@ -42,7 +43,9 @@
     "https://api.mymemory.translated.net/*",
     "https://api.openai.com/*",
     "https://api.anthropic.com/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.deepseek.com/*",
+    "https://openrouter.ai/*"
   ],
   "optional_host_permissions": [
     "http://*/*",
@@ -58,7 +61,7 @@
         "src/content/index.js"
       ],
       "run_at": "document_idle",
-      "all_frames": false
+      "all_frames": true
     }
   ],
   "web_accessible_resources": [
@@ -79,6 +82,13 @@
         "mac": "Alt+T"
       },
       "description": "__MSG_commandTranslate__"
+    },
+    "translate-input": {
+      "suggested_key": {
+        "default": "Alt+I",
+        "mac": "Alt+I"
+      },
+      "description": "__MSG_commandTranslateInput__"
     }
   }
 }

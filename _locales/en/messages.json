@@ -7,5 +7,8 @@
   },
   "commandTranslate": {
     "message": "Translate selected text"
+  },
+  "commandTranslateInput": {
+    "message": "Translate focused input text"
   }
 }

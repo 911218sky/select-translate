@@ -2,6 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   canPreHideByScript,
+  charLimitDecision,
+  chunkTextForTts,
+  clampMaxChars,
+  detectLanguage,
+  isRtlLang,
+  isSiteDisabled,
+  LANGUAGES,
+  LruCache,
+  normalizeTextPreserve,
+  providerLang,
+  sanitizeSettings,
   contrastText,
   DEFAULTS,
   googleTtsUrl,
@@ -26,7 +37,7 @@ import {
   ttsLang,
   unique
 } from "../src/lib/shared.ts";
-import { chatCompletionsUrl, modelsListUrl, resolveLlmConfig } from "../src/lib/llm.ts";
+import { buildOpenAiChatBody, buildResponsesBody, chatCompletionsUrl, extractResponsesText, isReasoningModel, llmAuthHeaders, modelsListUrl, resolveLlmConfig } from "../src/lib/llm.ts";
 import { t } from "../src/lib/i18n.ts";
 
 test("language helpers", () => {
@@ -58,6 +69,8 @@ test("language helpers", () => {
   assert.equal(truncateCodePoints("hi", 10), "hi");
   assert.equal(sanitizeHttpUrl("https://api.example.com/v1/chat"), "https://api.example.com/v1/chat");
   assert.equal(sanitizeHttpUrl("javascript:alert(1)"), "");
+  assert.equal(sanitizeHttpUrl("http://api.example.com/v1"), "");
+  assert.equal(sanitizeHttpUrl("http://localhost:11434/v1"), "http://localhost:11434/v1");
 });
 
 test("shouldHideTranslation pre-hide only for script-distinct targets", () => {
@@ -68,10 +81,11 @@ test("shouldHideTranslation pre-hide only for script-distinct targets", () => {
   // Latin↔Latin must not pre-hide (would block fr→en, en→es, …).
   assert.equal(shouldHideTranslation("auto", "en", "Bonjour tout le monde"), false);
   assert.equal(shouldHideTranslation("auto", "es", "This is English text"), false);
-  // Pure Han selections that already match the target should pre-hide.
-  assert.equal(shouldHideTranslation("auto", "zh-TW", "这是一段简体中文内容"), true);
-  assert.equal(shouldHideTranslation("auto", "zh-CN", "這是一段繁體中文內容"), true);
-  assert.equal(shouldHideTranslation("auto", "zh-TW", "這是中文"), true);
+  // Han targets never pre-hide: simplified <-> traditional is a real translation.
+  assert.equal(shouldHideTranslation("auto", "zh-TW", "这是一段简体中文内容"), false);
+  assert.equal(shouldHideTranslation("auto", "zh-CN", "這是一段繁體中文內容"), false);
+  assert.equal(shouldHideTranslation("auto", "zh-TW", "這是中文"), false);
+  assert.equal(shouldHideTranslation("zh-CN", "zh-TW", "简体字"), false);
   assert.equal(isSameLanguageTranslationError("PLEASE SELECT TWO DISTINCT LANGUAGES"), true);
   assert.equal(isSameLanguageErrorMessage("Source and target language are the same"), true);
   // Script-distinct targets can still pre-hide.
@@ -169,7 +183,7 @@ test("llm config", () => {
     llmModel: ""
   });
   assert.equal(openai.endpoint, "https://api.openai.com/v1/chat/completions");
-  assert.equal(openai.model, "gpt-4o-mini");
+  assert.equal(openai.model, "gpt-5.6-luna");
   const custom = resolveLlmConfig({
     ...DEFAULTS,
     translator: "llm",
@@ -223,4 +237,156 @@ test("llm config", () => {
     modelsListUrl("openai", "https://llm.example.com/v1/chat/completions?api-version=2024-01-01"),
     "https://llm.example.com/v1/models?api-version=2024-01-01"
   );
+});
+
+
+test("char limit gate", () => {
+  const big = "字".repeat(30000);
+  const decision = charLimitDecision(big, 2000);
+  assert.equal(decision.over, true);
+  assert.equal(decision.count, 30000);
+  assert.equal(decision.limit, 2000);
+  assert.equal(Array.from(decision.limited).length, 2000);
+  assert.equal(charLimitDecision("hello", 2000).over, false);
+  assert.equal(clampMaxChars(0), DEFAULTS.maxChars);
+  assert.equal(clampMaxChars("nope"), DEFAULTS.maxChars);
+  assert.equal(clampMaxChars(99999), 5000);
+  assert.equal(clampMaxChars(5), 100);
+});
+
+test("normalizeTextPreserve keeps paragraphs", () => {
+  assert.equal(normalizeTextPreserve("a  b\r\n\r\n\r\nc   d  "), "a b\n\nc d");
+  assert.equal(normalizeTextPreserve("line1\nline2"), "line1\nline2");
+});
+
+test("detectLanguage by script and stopwords", () => {
+  assert.equal(detectLanguage("これは日本語の文章です"), "ja");
+  assert.equal(detectLanguage("이것은 한국어 문장입니다"), "ko");
+  assert.equal(detectLanguage("这是一个简体中文的测试内容"), "zh-CN");
+  assert.equal(detectLanguage("這是一個繁體中文的測試內容"), "zh-TW");
+  assert.equal(detectLanguage("This is the text and it is in English"), "en");
+  assert.equal(detectLanguage("Bonjour, ceci est le texte en français et il est pour vous"), "fr");
+  assert.equal(detectLanguage("Это русский текст и он написан по-русски"), "ru");
+  assert.equal(detectLanguage("Це український текст і він написаний українською"), "uk");
+  assert.equal(detectLanguage("12345 !!!"), "auto");
+});
+
+test("chunkTextForTts", () => {
+  const long = Array.from({ length: 20 }, (_, i) => `Sentence number ${i} is here.`).join(" ");
+  const chunks = chunkTextForTts(long, 60);
+  assert.ok(chunks.length > 1);
+  for (const chunk of chunks) assert.ok(Array.from(chunk).length <= 60, chunk);
+  assert.deepEqual(chunkTextForTts(""), []);
+  const noSpaces = chunkTextForTts("字".repeat(400), 180);
+  assert.equal(noSpaces.length, 3);
+});
+
+test("LruCache evicts oldest and refreshes on get", () => {
+  const cache = new LruCache<number>(2);
+  cache.set("a", 1);
+  cache.set("b", 2);
+  assert.equal(cache.get("a"), 1);
+  cache.set("c", 3);
+  assert.equal(cache.get("b"), undefined);
+  assert.equal(cache.get("a"), 1);
+  assert.equal(cache.size, 2);
+});
+
+test("sanitizeSettings rejects junk", () => {
+  const clean = sanitizeSettings({
+    trigger: "nope",
+    translator: "chrome",
+    llmProvider: "deepseek",
+    maxChars: 0,
+    accentColor: "red",
+    targetLang: "xx",
+    sourceLang: "iw",
+    disabledSites: ["https://Example.com/path", "example.com", 42],
+    enableHistory: "yes"
+  });
+  assert.equal(clean.trigger, "auto");
+  assert.equal(clean.translator, "chrome");
+  assert.equal(clean.llmProvider, "deepseek");
+  assert.equal(clean.maxChars, DEFAULTS.maxChars);
+  assert.equal(clean.accentColor, DEFAULTS.accentColor);
+  assert.equal(clean.targetLang, "zh-TW");
+  assert.equal(clean.sourceLang, "he");
+  assert.deepEqual(clean.disabledSites, ["example.com"]);
+  assert.equal(clean.enableHistory, true);
+  assert.equal(isSiteDisabled(["example.com"], "www.example.com"), true);
+  assert.equal(isSiteDisabled(["example.com"], "notexample.com"), false);
+});
+
+test("languages expanded and provider mapping", () => {
+  assert.ok(LANGUAGES.length >= 100, `only ${LANGUAGES.length}`);
+  assert.equal(normalizeLang("iw"), "he");
+  assert.equal(normalizeLang("jv"), "jw");
+  assert.equal(normalizeLang("tl"), "fil");
+  assert.equal(normalizeLang("pt-br"), "pt-BR");
+  assert.equal(providerLang("fil", "google"), "tl");
+  assert.equal(providerLang("jw", "mymemory"), "jv");
+  assert.equal(providerLang("no", "mymemory"), "nb");
+  assert.equal(providerLang("auto", "mymemory"), "Autodetect");
+  assert.equal(ttsLang("fil"), "tl");
+  assert.equal(isRtlLang("ar"), true);
+  assert.equal(isRtlLang("en"), false);
+});
+
+test("google parser definitions examples phonetic synonyms", () => {
+  const sample: unknown[] = [];
+  sample[0] = [["工程", "engineering", "gōngchéng", "ˌenjəˈniriNG"]];
+  sample[1] = [["名詞", ["工程"], [["工程", ["engineering"], 0, 0.9]]]];
+  sample[2] = "en";
+  sample[11] = [["noun", [[["technology", "mechanics"]]]]];
+  sample[12] = [["noun", [["the branch of science and technology", "engineering degree"]]]];
+  sample[13] = [[["<b>engineering</b> students"]]];
+  const parsed = parseGoogleResult(sample, "engineering", "auto", "zh-TW");
+  assert.equal(parsed.phonetic, "ˌenjəˈniriNG");
+  assert.equal(parsed.transliteration, "gōngchéng");
+  assert.equal(parsed.definitions[0].items[0].definition, "the branch of science and technology");
+  assert.equal(parsed.examples[0], "engineering students");
+  assert.ok(parsed.alternatives.includes("technology"));
+});
+
+test("llm presets and body shaping", () => {
+  const deepseek = resolveLlmConfig({ ...DEFAULTS, translator: "llm", llmProvider: "deepseek", llmEndpoint: "", llmModel: "" });
+  assert.equal(deepseek.endpoint, "https://api.deepseek.com/v1/chat/completions");
+  assert.equal(deepseek.model, "deepseek-flash");
+  const ollama = resolveLlmConfig({ ...DEFAULTS, translator: "llm", llmProvider: "ollama", llmEndpoint: "", llmModel: "" });
+  assert.equal(ollama.endpoint, "http://localhost:11434/v1/chat/completions");
+  assert.equal(
+    chatCompletionsUrl("openai-responses", "https://api.openai.com/v1"),
+    "https://api.openai.com/v1/responses"
+  );
+  assert.equal(
+    modelsListUrl("openai-responses", "https://api.openai.com/v1/responses"),
+    "https://api.openai.com/v1/models"
+  );
+  assert.equal(isReasoningModel("gpt-5.6-luna"), true);
+  assert.equal(isReasoningModel("deepseek-flash"), false);
+  const prompt = { system: "s", user: "u" };
+  const reasoning = buildOpenAiChatBody("gpt-5.6-luna", prompt, 512);
+  assert.equal("temperature" in reasoning, false);
+  assert.equal(reasoning.max_completion_tokens, 512);
+  const plain = buildOpenAiChatBody("deepseek-flash", prompt, 512, "max_tokens");
+  assert.equal(plain.temperature, 0);
+  assert.equal(plain.max_tokens, 512);
+  const responses = buildResponsesBody("gpt-5.6-luna", prompt, 512);
+  assert.equal(responses.max_output_tokens, 1024);
+  assert.equal(responses.store, false);
+  assert.equal(extractResponsesText({ output_text: " 你好 " }), "你好");
+  assert.equal(
+    extractResponsesText({ output: [{ content: [{ text: "你" }, { text: "好" }] }] }),
+    "你好"
+  );
+  assert.equal(llmAuthHeaders("claude", "https://api.anthropic.com/v1/messages", "k")["x-api-key"], "k");
+  assert.equal(
+    llmAuthHeaders("gemini", "https://generativelanguage.googleapis.com/v1beta", "k")["x-goog-api-key"],
+    "k"
+  );
+  assert.equal(
+    llmAuthHeaders("custom", "https://example.openai.azure.com/openai/deployments/x/chat/completions", "k")["api-key"],
+    "k"
+  );
+  assert.equal(llmAuthHeaders("openrouter", "https://openrouter.ai/api/v1/chat/completions", "k").Authorization, "Bearer k");
 });

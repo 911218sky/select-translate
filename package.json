@@ -1,6 +1,6 @@
 {
   "name": "select-translate",
-  "version": "1.6.6",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -12,11 +12,13 @@
     "build": "node scripts/build.mjs bundle",
     "pack": "node scripts/build.mjs pack",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "icons": "node scripts/render-icons.mjs"
+    "typecheck": "tsc --noEmit && tsc --noEmit --project tsconfig.tests.json",
+    "icons": "node scripts/render-icons.mjs",
+    "check": "node scripts/check.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",
+    "@types/node": "^22.20.8",
     "esbuild": "^0.25.10",
     "typescript": "^5.9.2"
   }

@@ -1,6 +1,7 @@
-import type { Appearance, LlmProvider, Settings, Translator } from "../lib/types.ts";
+import type { Appearance, HistoryEntry, LlmProvider, Settings, Translator } from "../lib/types.ts";
 import {
   ACCENT_PRESETS,
+  clampMaxChars,
   DEFAULTS,
   escapeAttr,
   escapeHtml,
@@ -8,6 +9,7 @@ import {
   llmDefaults,
   normalizeHex,
   sanitizeHttpUrl,
+  sanitizeSettings,
   toStorage
 } from "../lib/shared.ts";
 import { applyDomI18n, t } from "../lib/i18n.ts";
@@ -33,12 +35,20 @@ const uiLocale = must(document.getElementById("uiLocale") as HTMLSelectElement |
 const swatches = must(document.getElementById("swatches"));
 const toast = must(document.getElementById("toast"));
 const accentSetting = must(document.getElementById("accentSetting"));
+const enableHistory = must(document.getElementById("enableHistory") as HTMLInputElement | null);
+const disabledSites = must(document.getElementById("disabledSites") as HTMLTextAreaElement | null);
+const disabledSitesSave = must(document.getElementById("disabledSitesSave") as HTMLButtonElement | null);
+const historySearch = must(document.getElementById("historySearch") as HTMLInputElement | null);
+const historyList = must(document.getElementById("historyList"));
+const favoritesList = must(document.getElementById("favoritesList"));
 
 let settings: Settings = { ...DEFAULTS };
 let toastTimer = 0;
 let secrets = { llmApiKey: "" };
 let modelChoices: string[] = [];
 let llmBusy = false;
+let accentTimer = 0;
+let library: { history: HistoryEntry[]; favorites: HistoryEntry[] } = { history: [], favorites: [] };
 
 swatches.innerHTML = `
   ${ACCENT_PRESETS.map(
@@ -52,8 +62,7 @@ swatches.innerHTML = `
 const accentColor = must(document.getElementById("accentColor") as HTMLInputElement | null);
 
 void chrome.storage.sync.get(toStorage(DEFAULTS)).then(async (stored) => {
-  settings = { ...DEFAULTS, ...(stored as unknown as Partial<Settings>) };
-  if (settings.uiLocale !== "en" && settings.uiLocale !== "zh-TW") settings.uiLocale = "en";
+  settings = sanitizeSettings({ ...DEFAULTS, ...(stored as object) });
   try {
     const response = await chrome.runtime.sendMessage({ type: "GET_SECRETS" });
     if (response?.ok && response.secrets) secrets = response.secrets;
@@ -62,6 +71,7 @@ void chrome.storage.sync.get(toStorage(DEFAULTS)).then(async (stored) => {
   }
   paint();
   watch();
+  void loadLibrary();
 });
 
 document.querySelectorAll<HTMLButtonElement>(".seg").forEach((button) => {
@@ -76,7 +86,14 @@ swatches.querySelectorAll<HTMLButtonElement>(".swatch[data-color]").forEach((but
   });
 });
 accentColor.addEventListener("input", () => {
-  void save({ accentColor: accentColor.value });
+  // Debounce: color pickers fire continuously and storage.sync has write quotas.
+  settings = { ...settings, accentColor: accentColor.value };
+  paint();
+  window.clearTimeout(accentTimer);
+  accentTimer = window.setTimeout(() => {
+    void chrome.storage.sync.set({ accentColor: accentColor.value }).then(() => applyTheme());
+    showToast();
+  }, 350);
 });
 targetLang.addEventListener("change", () => void save({ targetLang: targetLang.value }));
 sourceLang.addEventListener("change", () => void save({ sourceLang: sourceLang.value }));
@@ -147,13 +164,34 @@ uiLocale.addEventListener("change", () => void save({ uiLocale: uiLocale.value a
 skipInputs.addEventListener("change", () => void save({ skipInputs: skipInputs.checked }));
 enableTts.addEventListener("change", () => void save({ enableTts: enableTts.checked }));
 maxChars.addEventListener("change", () => {
-  void save({ maxChars: Number(maxChars.value) || 5000 });
+  const clamped = clampMaxChars(maxChars.value);
+  maxChars.value = String(clamped);
+  void save({ maxChars: clamped });
 });
+enableHistory.addEventListener("change", () => void save({ enableHistory: enableHistory.checked }));
+disabledSitesSave.addEventListener("click", () => {
+  const sites = disabledSites.value.split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
+  void save({ disabledSites: sanitizeSettings({ ...settings, disabledSites: sites }).disabledSites });
+});
+historySearch.addEventListener("input", () => paintLibrary());
+document.getElementById("historyClear")?.addEventListener("click", () => {
+  void (async () => {
+    await chrome.runtime.sendMessage({ type: "CLEAR_HISTORY" }).catch(() => undefined);
+    library.history = [];
+    paintLibrary();
+    showToast();
+  })();
+});
+document.getElementById("historyExportJson")?.addEventListener("click", () => exportLibrary("json"));
+document.getElementById("historyExportCsv")?.addEventListener("click", () => exportLibrary("csv"));
 llmFetchModels.addEventListener("click", () => void runLlmAction("list"));
 llmTest.addEventListener("click", () => void runLlmAction("test"));
 
 async function save(patch: Partial<Settings>): Promise<void> {
-  settings = { ...settings, ...patch };
+  settings = sanitizeSettings({ ...settings, ...patch });
+  patch = Object.fromEntries(
+    Object.keys(patch).map((key) => [key, (settings as unknown as Record<string, unknown>)[key]])
+  ) as Partial<Settings>;
   paint();
   await chrome.storage.sync.set(toStorage(patch));
   await applyTheme();
@@ -300,7 +338,8 @@ function paint(): void {
   trigger.options[0].textContent = t("triggerAuto", settings);
   trigger.options[1].textContent = t("triggerButton", settings);
   translator.options[0].textContent = t("providerGoogle", settings);
-  translator.options[1].textContent = t("providerLlm", settings);
+  translator.options[1].textContent = t("providerChrome", settings);
+  translator.options[2].textContent = t("providerLlm", settings);
   uiLocale.options[0].textContent = t("uiLanguageEn", settings);
   uiLocale.options[1].textContent = t("uiLanguageZh", settings);
   setIfBlurred(targetLang, keepTarget || settings.targetLang);
@@ -321,6 +360,10 @@ function paint(): void {
   setIfBlurred(uiLocale, settings.uiLocale);
   skipInputs.checked = Boolean(settings.skipInputs);
   enableTts.checked = Boolean(settings.enableTts);
+  enableHistory.checked = Boolean(settings.enableHistory);
+  if (document.activeElement !== disabledSites) {
+    disabledSites.value = (settings.disabledSites || []).join("\n");
+  }
   setIfBlurred(maxChars, String(settings.maxChars));
   if (document.activeElement !== accentColor) {
     accentColor.value = normalizeHex(settings.accentColor) || DEFAULTS.accentColor;
@@ -335,6 +378,90 @@ function paint(): void {
     );
   });
   accentSetting.classList.toggle("dim", settings.appearance === "chrome");
+  paintLibrary();
+}
+
+async function loadLibrary(): Promise<void> {
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "GET_LIBRARY" });
+    if (response?.ok) {
+      library = {
+        history: Array.isArray(response.history) ? response.history : [],
+        favorites: Array.isArray(response.favorites) ? response.favorites : []
+      };
+    }
+  } catch {
+    library = { history: [], favorites: [] };
+  }
+  paintLibrary();
+}
+
+function paintLibrary(): void {
+  const query = historySearch.value.trim().toLowerCase();
+  const matches = (entry: HistoryEntry) =>
+    !query ||
+    entry.original.toLowerCase().includes(query) ||
+    entry.translated.toLowerCase().includes(query);
+  const render = (entries: HistoryEntry[], emptyKey: "historyEmpty" | "favoritesEmpty", removable: boolean) => {
+    const visible = entries.filter(matches).slice(0, 100);
+    if (!visible.length) return `<p class="library-empty">${escapeHtml(t(emptyKey, settings))}</p>`;
+    return visible
+      .map(
+        (entry) => `
+        <div class="library-item">
+          <div class="library-text">
+            <div class="library-original">${escapeHtml(entry.original)}</div>
+            <div class="library-translated">${escapeHtml(entry.translated)}</div>
+            <div class="library-meta">${escapeHtml(entry.sourceLang)} → ${escapeHtml(entry.targetLang)} · ${escapeHtml(entry.provider)} · ${escapeHtml(new Date(entry.ts).toLocaleString())}</div>
+          </div>
+          ${removable ? `<button type="button" class="secondary library-remove" data-id="${escapeAttr(entry.id)}">${escapeHtml(t("historyRemove", settings))}</button>` : ""}
+        </div>`
+      )
+      .join("");
+  };
+  favoritesList.innerHTML = render(library.favorites, "favoritesEmpty", true);
+  historyList.innerHTML = render(library.history, "historyEmpty", false);
+  favoritesList.querySelectorAll<HTMLButtonElement>(".library-remove").forEach((button) => {
+    button.addEventListener("click", () => {
+      void (async () => {
+        const response = await chrome.runtime
+          .sendMessage({ type: "REMOVE_FAVORITE", id: button.dataset.id })
+          .catch(() => null);
+        if (response?.ok && Array.isArray(response.favorites)) library.favorites = response.favorites;
+        paintLibrary();
+      })();
+    });
+  });
+}
+
+function exportLibrary(format: "json" | "csv"): void {
+  const rows = [
+    ...library.favorites.map((entry) => ({ ...entry, kind: "favorite" })),
+    ...library.history.map((entry) => ({ ...entry, kind: "history" }))
+  ];
+  let content: string;
+  let type: string;
+  if (format === "json") {
+    content = JSON.stringify(rows, null, 2);
+    type = "application/json";
+  } else {
+    const cell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    content = [
+      "kind,original,translated,sourceLang,targetLang,provider,ts",
+      ...rows.map((row) =>
+        [row.kind, row.original, row.translated, row.sourceLang, row.targetLang, row.provider, new Date(row.ts).toISOString()]
+          .map(cell)
+          .join(",")
+      )
+    ].join("\n");
+    type = "text/csv";
+  }
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `select-translate-library.${format}`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function showToast(): void {

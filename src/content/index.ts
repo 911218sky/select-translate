@@ -1,16 +1,20 @@
 import type { Settings, TranslateResult } from "../lib/types.ts";
 import {
+  charLimitDecision,
   DEFAULTS,
   escapeAttr,
   escapeHtml,
   googleTranslateUrl,
+  isRtlLang,
   isSameLanguageErrorMessage,
   isSameLanguageTranslationError,
+  isSiteDisabled,
   languageBanner,
   languageOptionsHtml,
+  normalizeTextPreserve,
+  sanitizeSettings,
   shouldHideTranslation,
-  toStorage,
-  truncateCodePoints
+  toStorage
 } from "../lib/shared.ts";
 import { t } from "../lib/i18n-content.ts";
 import { unwatch, watch } from "../lib/theme.ts";
@@ -45,7 +49,15 @@ function boot(): void {
     languagesFilled: false,
     pickingLanguageUntil: 0,
     pointer: { x: 0, y: 0, selection: "" },
-    blockedSelection: ""
+    blockedSelection: "",
+    recentLangs: [] as string[],
+    manualUntil: 0,
+    pointerDown: false,
+    selectionTimer: 0,
+    speakingButton: null as HTMLButtonElement | null,
+    lastResult: null as TranslateResult | null,
+    inputTarget: null as HTMLElement | null,
+    inputSelection: null as { start: number; end: number } | null
   };
 
   const host = document.createElement("div");
@@ -75,9 +87,11 @@ function boot(): void {
       </div>
       <div class="footer">
         <button class="link options"></button>
+        <button class="link site-toggle"></button>
         <a class="link more" target="_blank" rel="noopener noreferrer"></a>
       </div>
     </div>
+    <button class="fab" hidden aria-label="Translate">譯</button>
   `;
 
   const card = must(shadow.querySelector<HTMLDivElement>(".card"));
@@ -89,6 +103,8 @@ function boot(): void {
   const moreLink = must(shadow.querySelector<HTMLAnchorElement>(".more"));
   const optionsBtn = must(shadow.querySelector<HTMLButtonElement>(".options"));
   const closeBtn = must(shadow.querySelector<HTMLButtonElement>(".close"));
+  const fab = must(shadow.querySelector<HTMLButtonElement>(".fab"));
+  const siteToggleBtn = must(shadow.querySelector<HTMLButtonElement>(".site-toggle"));
 
   document.documentElement.appendChild(host);
   void loadSettings().then(() => {
@@ -101,6 +117,13 @@ function boot(): void {
     changes: { [key: string]: chrome.storage.StorageChange },
     area: string
   ): void => {
+    if (area === "local") {
+      if (Array.isArray(changes.recentLangs?.newValue)) {
+        state.recentLangs = changes.recentLangs.newValue as string[];
+        if (state.languagesFilled) fillLanguageSelects();
+      }
+      return;
+    }
     if (area !== "sync") return;
     for (const [key, value] of Object.entries(changes)) {
       const next = value.newValue;
@@ -118,7 +141,9 @@ function boot(): void {
       syncSwapState();
     }
     if (changes.targetLang) targetSelect.value = String(state.settings.targetLang || "zh-TW");
+    state.settings = sanitizeSettings(state.settings);
     if (changes.uiLocale) paintChrome();
+    if (changes.disabledSites) paintChrome();
   };
   chrome.storage.onChanged.addListener(onStorageChanged);
 
@@ -131,6 +156,15 @@ function boot(): void {
   window.addEventListener("resize", onResize, { signal });
   document.addEventListener("selectionchange", onSelectionChange, { signal });
   document.addEventListener("keydown", onKeyDown, { signal });
+  document.addEventListener("dblclick", onDoubleClick, { capture: true, signal });
+  document.addEventListener("pointerup", onPointerUp, { capture: true, signal });
+  fab.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+  fab.addEventListener("click", () => {
+    const text = selectedText() || state.lastText;
+    hideFab();
+    if (text) void translateNow(text);
+  }, { signal });
+  siteToggleBtn.addEventListener("click", () => void toggleSiteDisabled(), { signal });
 
   closeBtn.addEventListener("click", () => {
     state.pickingLanguageUntil = 0;
@@ -210,11 +244,18 @@ function boot(): void {
   syncSwapState();
 
   const onRuntimeMessage = (message: { type?: string; text?: string }): void => {
+    if (message?.type === "TRANSLATE_INPUT") {
+      state.manualUntil = Date.now() + 2000;
+      translateFocusedInput();
+      return;
+    }
     if (message?.type !== "TRANSLATE_SELECTION") return;
-    const text = String(message.text || selectedText()).trim();
+    const text = normalizeTextPreserve(message.text || selectedText());
     if (!text) return;
     state.commandGuardUntil = Date.now() + 500;
+    state.manualUntil = Date.now() + 2000;
     clearAutoTimer();
+    hideFab();
     captureSelection();
     void translateNow(text);
   };
@@ -226,6 +267,7 @@ function boot(): void {
     chrome.runtime.onMessage.removeListener(onRuntimeMessage);
     unwatch(host);
     clearAutoTimer();
+    window.clearTimeout(state.selectionTimer);
     window.clearTimeout(state.hideTimer);
     window.clearTimeout(state.mouseUpTimer);
     if (state.scrollRaf) window.cancelAnimationFrame(state.scrollRaf);
@@ -243,6 +285,11 @@ function boot(): void {
     closeBtn.setAttribute("aria-label", t("bubbleClose", locale));
     optionsBtn.textContent = t("bubbleOptions", locale);
     moreLink.textContent = t("bubbleMore", locale);
+    siteToggleBtn.textContent = isSiteDisabled(state.settings.disabledSites, location.hostname)
+      ? t("bubbleEnableSite", locale)
+      : t("bubbleDisableSite", locale);
+    fab.setAttribute("aria-label", t("bubbleTranslate", locale));
+    fab.title = t("bubbleTranslate", locale);
     if (state.languagesFilled || !card.hidden) fillLanguageSelects();
   }
 
@@ -250,8 +297,20 @@ function boot(): void {
     const locale = state.settings.uiLocale;
     const sourceValue = sourceSelect.value || state.settings.sourceLang || "auto";
     const targetValue = targetSelect.value || state.settings.targetLang || "zh-TW";
-    sourceSelect.innerHTML = languageOptionsHtml(true, locale);
-    targetSelect.innerHTML = languageOptionsHtml(false, locale);
+    sourceSelect.innerHTML = languageOptionsHtml(
+      true,
+      locale,
+      state.recentLangs,
+      t("recentLangs", locale),
+      t("allLangs", locale)
+    );
+    targetSelect.innerHTML = languageOptionsHtml(
+      false,
+      locale,
+      state.recentLangs,
+      t("recentLangs", locale),
+      t("allLangs", locale)
+    );
     sourceSelect.value = sourceValue;
     targetSelect.value = targetValue;
     state.languagesFilled = true;
@@ -267,6 +326,7 @@ function boot(): void {
   }
 
   function onMouseUp(event: MouseEvent): void {
+    state.pointerDown = false;
     if (event.button !== 0) return;
     if (isInUi(event) || isPickingLanguage()) return;
     const dx = event.clientX - state.pointer.x;
@@ -294,16 +354,17 @@ function boot(): void {
   }
 
   function onKeyUp(event: KeyboardEvent): void {
-    if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Meta" && event.key !== "Alt") {
-      return;
-    }
+    const selectionKeys = ["Shift", "Control", "Meta", "Alt", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+    if (!selectionKeys.includes(event.key)) return;
     if (Date.now() < state.commandGuardUntil) return;
     if (isPickingLanguage()) return;
     handleSelection();
   }
 
   function onMouseDown(event: MouseEvent): void {
+    state.pointerDown = true;
     if (isInUi(event) || isPickingLanguage()) return;
+    hideFab();
     state.pointer = {
       x: event.clientX,
       y: event.clientY,
@@ -319,6 +380,7 @@ function boot(): void {
   }
 
   function onPointerDown(event: PointerEvent): void {
+    state.pointerDown = true;
     if (isInUi(event) || isPickingLanguage() || !isInteractive(event.target)) return;
     state.blockedSelection = selectedText();
     hideUi();
@@ -353,6 +415,16 @@ function boot(): void {
   }
 
   function onSelectionChange(): void {
+    // Keyboard selection (no pointer involved): debounce, then treat like a selection.
+    if (!state.pointerDown && card.hidden && !isPickingLanguage()) {
+      window.clearTimeout(state.selectionTimer);
+      state.selectionTimer = window.setTimeout(() => {
+        state.selectionTimer = 0;
+        if (state.pointerDown || !card.hidden) return;
+        const text = selectedText();
+        if (text && text !== state.lastText && document.activeElement !== host) handleSelection();
+      }, 650);
+    }
     if (card.hidden && !state.autoTimer) return;
     // Picking source/target language clears page selection — don't dismiss the bubble.
     if (isBubbleActive()) return;
@@ -377,7 +449,11 @@ function boot(): void {
       hideUi();
       return;
     }
-    if (state.settings.skipInputs && isEditable(document.activeElement)) return;
+    if (state.settings.skipInputs && isEditable(document.activeElement) && Date.now() >= state.manualUntil) return;
+    if (isSiteDisabled(state.settings.disabledSites, location.hostname) && Date.now() >= state.manualUntil) {
+      hideFab();
+      return;
+    }
     captureSelection();
     state.lastText = text;
     if (
@@ -390,8 +466,90 @@ function boot(): void {
       hideUi();
       return;
     }
-    if (state.settings.trigger !== "auto") return;
+    if (state.settings.trigger !== "auto") {
+      showFab();
+      return;
+    }
     scheduleAutoTranslate(text);
+  }
+
+  function showFab(): void {
+    const rect = state.lastRangeRect;
+    if (!rect) return;
+    fab.hidden = false;
+    const size = 30;
+    const left = clamp(rect.right - size / 2, 8, Math.max(8, window.innerWidth - size - 8));
+    const top = clamp(rect.bottom + 6, 8, Math.max(8, window.innerHeight - size - 8));
+    fab.style.left = `${left}px`;
+    fab.style.top = `${top}px`;
+  }
+
+  function hideFab(): void {
+    fab.hidden = true;
+  }
+
+  function onDoubleClick(event: MouseEvent): void {
+    if (isInUi(event) || isPickingLanguage()) return;
+    if (isSiteDisabled(state.settings.disabledSites, location.hostname)) return;
+    if (state.settings.skipInputs && isEditable(document.activeElement)) return;
+    window.setTimeout(() => {
+      const text = selectedText();
+      if (!text || /\s/.test(text.trim())) return;
+      captureSelection();
+      state.lastText = text;
+      hideFab();
+      void translateNow(text);
+    }, 10);
+  }
+
+  function onPointerUp(event: PointerEvent): void {
+    state.pointerDown = false;
+    if (event.pointerType === "mouse") return;
+    if (isInUi(event) || isPickingLanguage()) return;
+    // Touch/pen selection settles after the handles are released.
+    window.setTimeout(() => handleSelection(), 350);
+  }
+
+  async function toggleSiteDisabled(): Promise<void> {
+    const hostName = location.hostname.toLowerCase();
+    if (!hostName) return;
+    const current = state.settings.disabledSites || [];
+    const disabled = isSiteDisabled(current, hostName);
+    const next = disabled
+      ? current.filter((site) => site !== hostName)
+      : [...new Set([...current, hostName])];
+    state.settings.disabledSites = next;
+    await chrome.storage.sync.set({ disabledSites: next });
+    paintChrome();
+    if (!disabled) hideUi();
+  }
+
+  function translateFocusedInput(): void {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !isEditable(active)) return;
+    let text = "";
+    state.inputTarget = active;
+    state.inputSelection = null;
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+      const start = active.selectionStart ?? 0;
+      const end = active.selectionEnd ?? active.value.length;
+      if (start !== end) {
+        text = active.value.slice(start, end);
+        state.inputSelection = { start, end };
+      } else {
+        text = active.value;
+      }
+      state.lastRangeRect = active.getBoundingClientRect();
+    } else {
+      text = selectedText() || active.innerText || "";
+      captureSelection();
+      if (!state.lastRangeRect) state.lastRangeRect = active.getBoundingClientRect();
+    }
+    text = normalizeTextPreserve(text);
+    if (!text) return;
+    state.lastText = text;
+    hideFab();
+    void translateNow(text);
   }
 
   function scheduleAutoTranslate(text: string): void {
@@ -419,10 +577,10 @@ function boot(): void {
       typeof active.selectionEnd === "number" &&
       active.selectionStart !== active.selectionEnd
     ) {
-      return active.value.slice(active.selectionStart, active.selectionEnd).replace(/\s+/g, " ").trim();
+      return normalizeTextPreserve(active.value.slice(active.selectionStart, active.selectionEnd));
     }
     const selection = window.getSelection();
-    return selection ? selection.toString().replace(/\s+/g, " ").trim() : "";
+    return selection ? normalizeTextPreserve(selection.toString()) : "";
   }
 
   function captureSelection(): void {
@@ -473,9 +631,9 @@ function boot(): void {
 
   async function translateNow(
     text: string,
-    options: { quiet?: boolean; retain?: boolean } = {}
+    options: { quiet?: boolean; retain?: boolean; confirmedTruncate?: boolean } = {}
   ): Promise<void> {
-    const query = String(text || "").trim();
+    const query = normalizeTextPreserve(text);
     if (!query) return;
     const sourceLang = sourceSelect.value || state.settings.sourceLang;
     const targetLang = targetSelect.value || state.settings.targetLang;
@@ -491,13 +649,37 @@ function boot(): void {
     clearAutoTimer();
     ensureLanguagesReady();
     state.lastText = query;
+    const decision = charLimitDecision(query, state.settings.maxChars);
+    // Character-limit gate: a huge selection is never sent automatically.
+    if (decision.over && !options.confirmedTruncate) {
+      state.requestId += 1;
+      card.hidden = false;
+      delete card.dataset.busy;
+      moreLink.href = googleTranslateUrl(decision.limited, sourceLang, targetLang);
+      body.innerHTML = `
+        <div class="warning">${escapeHtml(
+          t("bubbleTooLong", state.settings, {
+            COUNT: String(decision.count),
+            MAX: String(decision.limit)
+          })
+        )}</div>
+        <div class="block" data-no-speak="1"><div class="source">${escapeHtml(decision.limited)}</div></div>
+        <div class="actions">
+          <button class="action-btn confirm-truncate">${escapeHtml(
+            t("bubbleTranslateFirst", state.settings, { MAX: String(decision.limit) })
+          )}</button>
+        </div>`;
+      body.querySelector(".confirm-truncate")?.addEventListener("click", () => {
+        void translateNow(decision.limited, { confirmedTruncate: true });
+      });
+      placeCard();
+      return;
+    }
     const requestId = ++state.requestId;
-    const maxChars = Math.min(Math.max(Number(state.settings.maxChars) || 5000, 1), 5000);
-    const displayQuery = truncateCodePoints(query, maxChars);
-    const truncated =
-      displayQuery !== query
-        ? `<div class="warning">${escapeHtml(t("bubbleTruncated", state.settings, { MAX: String(maxChars) }))}</div>`
-        : "";
+    const displayQuery = decision.limited;
+    const truncated = decision.over
+      ? `<div class="warning">${escapeHtml(t("bubbleTruncated", state.settings, { MAX: String(decision.limit) }))}</div>`
+      : "";
     card.hidden = false;
     moreLink.href = googleTranslateUrl(displayQuery, sourceLang, targetLang);
     // Quiet mode (language change): keep current result visible — no "Translating…" flash.
@@ -518,7 +700,7 @@ function boot(): void {
       const response = await withTimeout(
         chrome.runtime.sendMessage({
           type: "TRANSLATE",
-          text: query,
+          text: displayQuery,
           sourceLang,
           targetLang,
           requestId
@@ -563,7 +745,7 @@ function boot(): void {
   }
 
   function renderResult(result: TranslateResult): void {
-    // Keep the user's target choice when they just changed the language dropdown.
+    state.lastResult = result;
     const locale = state.settings.uiLocale;
     const targetLabel = languageBanner(targetSelect.value || result.targetLang, locale);
     const dictionary = (result.dictionary || [])
@@ -576,20 +758,61 @@ function boot(): void {
         return `<div class="row"><span class="pos">${escapeHtml(item.pos)}</span><span class="terms">${escapeHtml(terms)}</span></div>`;
       })
       .join("");
+    const definitions = (result.definitions || [])
+      .flatMap((group) => group.items.map((item) => ({ pos: group.pos, ...item })))
+      .filter((item) => item.definition)
+      .slice(0, 3);
+    const definitionsHtml = definitions.length
+      ? `<div class="section-label">${escapeHtml(t("bubbleDefinitions", locale))}</div>` +
+        definitions
+          .map(
+            (item) =>
+              `<div class="row"><span class="pos">${escapeHtml(item.pos)}</span><span class="terms">${escapeHtml(item.definition)}${
+                item.example ? `<span class="example">“${escapeHtml(item.example)}”</span>` : ""
+              }</span></div>`
+          )
+          .join("")
+      : "";
+    const examples = (result.examples || []).filter(Boolean).slice(0, 2);
+    const examplesHtml = examples.length
+      ? `<div class="section-label">${escapeHtml(t("bubbleExamples", locale))}</div>` +
+        examples.map((example) => `<div class="example-line">${escapeHtml(example)}</div>`).join("")
+      : "";
+    const alternatives = (result.alternatives || []).filter(
+      (item) => item && item !== result.translated
+    ).slice(0, 6);
+    const alternativesHtml = alternatives.length
+      ? `<div class="section-label">${escapeHtml(t("bubbleAlternatives", locale))}</div><div class="example-line">${escapeHtml(alternatives.join(" · "))}</div>`
+      : "";
+    const phonetic = result.phonetic || result.transliteration;
+    const phoneticHtml = phonetic ? `<div class="phonetic">/${escapeHtml(phonetic)}/</div>` : "";
     const showSpeak = state.settings.enableTts !== false;
+    const compareEngine =
+      state.settings.translator === "llm" ? "google" : state.settings.llmConfigured ? "llm" : null;
 
     body.innerHTML = `
       ${warning}
       <div class="block" ${showSpeak ? "" : 'data-no-speak="1"'}>
         ${showSpeak ? `<button class="speak" data-text="${escapeAttr(result.original)}" data-lang="${escapeAttr(result.sourceLang)}" title="${escapeAttr(t("bubbleSpeakSource", locale))}" aria-label="${escapeAttr(t("bubbleSpeakSource", locale))}">${speakerIcon()}</button>` : `<span class="speak-spacer"></span>`}
-        <div class="source">${escapeHtml(result.original)}</div>
+        <div class="source" dir="${isRtlLang(result.sourceLang) ? "rtl" : "ltr"}">${escapeHtml(result.original)}</div>
       </div>
+      ${phoneticHtml}
       ${targetLabel ? `<div class="banner">${escapeHtml(targetLabel)}</div>` : ""}
       <div class="block translated" ${showSpeak ? "" : 'data-no-speak="1"'}>
         ${showSpeak ? `<button class="speak" data-text="${escapeAttr(result.translated)}" data-lang="${escapeAttr(result.targetLang)}" title="${escapeAttr(t("bubbleSpeakTarget", locale))}" aria-label="${escapeAttr(t("bubbleSpeakTarget", locale))}">${speakerIcon()}</button>` : `<span class="speak-spacer"></span>`}
-        <div class="target" role="status" aria-live="polite">${escapeHtml(result.translated)}</div>
+        <div class="target" role="status" aria-live="polite" dir="${isRtlLang(result.targetLang) ? "rtl" : "ltr"}">${escapeHtml(result.translated)}</div>
       </div>
       ${dictHtml}
+      ${definitionsHtml}
+      ${examplesHtml}
+      ${alternativesHtml}
+      <div class="actions">
+        <button class="action-btn copy-btn">${escapeHtml(t("bubbleCopy", locale))}</button>
+        <button class="action-btn favorite-btn" aria-label="${escapeAttr(t("bubbleFavorite", locale))}">☆ ${escapeHtml(t("bubbleFavorite", locale))}</button>
+        ${compareEngine ? `<button class="action-btn compare-btn">${escapeHtml(t("bubbleCompare", locale))}</button>` : ""}
+        ${state.inputTarget ? `<button class="action-btn replace-btn">${escapeHtml(t("bubbleReplace", locale))}</button>` : ""}
+      </div>
+      <div class="compare-result"></div>
     `;
     state.cachedCardHeight = card.scrollHeight || state.cachedCardHeight;
 
@@ -599,9 +822,129 @@ function boot(): void {
         void speakFromButton(button);
       });
     });
+    body.querySelector<HTMLButtonElement>(".copy-btn")?.addEventListener("click", (event) => {
+      void copyText(result.translated, event.currentTarget as HTMLButtonElement);
+    });
+    body.querySelector<HTMLButtonElement>(".favorite-btn")?.addEventListener("click", (event) => {
+      void favoriteResult(result, event.currentTarget as HTMLButtonElement);
+    });
+    if (compareEngine) {
+      body.querySelector<HTMLButtonElement>(".compare-btn")?.addEventListener("click", (event) => {
+        void compareResult(result, compareEngine, event.currentTarget as HTMLButtonElement);
+      });
+    }
+    body.querySelector<HTMLButtonElement>(".replace-btn")?.addEventListener("click", () => {
+      replaceInputText(result.translated);
+    });
+  }
+
+  async function copyText(text: string, button: HTMLButtonElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    const original = button.textContent;
+    button.textContent = t("bubbleCopied", state.settings.uiLocale);
+    window.setTimeout(() => {
+      button.textContent = original;
+    }, 1400);
+  }
+
+  async function favoriteResult(result: TranslateResult, button: HTMLButtonElement): Promise<void> {
+    await chrome.runtime.sendMessage({
+      type: "ADD_FAVORITE",
+      entry: {
+        original: result.original,
+        translated: result.translated,
+        sourceLang: result.sourceLang,
+        targetLang: result.targetLang,
+        provider: result.provider
+      }
+    }).catch(() => undefined);
+    button.textContent = `★ ${t("bubbleFavorited", state.settings.uiLocale)}`;
+    button.disabled = true;
+  }
+
+  async function compareResult(
+    result: TranslateResult,
+    engine: "google" | "llm",
+    button: HTMLButtonElement
+  ): Promise<void> {
+    const slot = body.querySelector<HTMLDivElement>(".compare-result");
+    if (!slot) return;
+    button.disabled = true;
+    slot.innerHTML = `<div class="status">${escapeHtml(t("bubbleComparing", state.settings.uiLocale))}</div>`;
+    try {
+      const response = await withTimeout(
+        chrome.runtime.sendMessage({
+          type: "TRANSLATE",
+          text: result.original,
+          sourceLang: sourceSelect.value || state.settings.sourceLang,
+          targetLang: targetSelect.value || state.settings.targetLang,
+          providerOverride: engine,
+          compare: true,
+          requestId: ++state.requestId
+        }),
+        TRANSLATE_TIMEOUT_MS,
+        t("errorTimeout", state.settings)
+      );
+      if (!response?.ok) throw new Error(response?.error || t("popupFailed", state.settings));
+      const other = response.result as TranslateResult;
+      slot.innerHTML = `
+        <div class="banner">${escapeHtml(other.provider.toUpperCase())}</div>
+        <div class="target compare-target" dir="${isRtlLang(other.targetLang) ? "rtl" : "ltr"}">${escapeHtml(other.translated)}</div>
+        ${other.warning ? `<div class="warning">${escapeHtml(other.warning)}</div>` : ""}`;
+      placeCard(true);
+    } catch (error) {
+      slot.innerHTML = `<div class="status error">${escapeHtml(
+        error instanceof Error ? error.message : t("popupFailed", state.settings)
+      )}</div>`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function replaceInputText(translated: string): void {
+    const target = state.inputTarget;
+    if (!target) return;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      const start = state.inputSelection?.start ?? 0;
+      const end = state.inputSelection?.end ?? target.value.length;
+      target.focus();
+      target.setRangeText(translated, start, end, "end");
+    } else {
+      target.focus();
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+        selection.getRangeAt(0).deleteContents();
+        selection.getRangeAt(0).insertNode(document.createTextNode(translated));
+      } else {
+        target.innerText = translated;
+      }
+    }
+    target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: translated }));
+    target.dispatchEvent(new Event("change", { bubbles: true }));
+    hideUi();
   }
 
   async function speakFromButton(button: HTMLButtonElement): Promise<void> {
+    if (state.speakingButton === button) {
+      state.speakingButton = null;
+      button.classList.remove("speaking");
+      await chrome.runtime.sendMessage({ type: "STOP_SPEAK" }).catch(() => undefined);
+      return;
+    }
+    state.speakingButton?.classList.remove("speaking");
+    state.speakingButton = button;
+    button.classList.add("speaking");
     try {
       const response = await chrome.runtime.sendMessage({
         type: "SPEAK",
@@ -612,14 +955,18 @@ function boot(): void {
         throw new Error(response.error || t("errorSpeak", state.settings));
       }
     } catch (error) {
+      body.querySelector(".status.error.speak-error")?.remove();
       const message = error instanceof Error ? error.message : t("errorSpeak", state.settings);
       body.insertAdjacentHTML(
         "afterbegin",
-        `<div class="status error" role="status" aria-live="polite">${escapeHtml(message)}</div>`
+        `<div class="status error speak-error" role="status" aria-live="polite">${escapeHtml(message)}</div>`
       );
       window.setTimeout(() => {
-        body.querySelector(".status.error")?.remove();
+        body.querySelector(".status.error.speak-error")?.remove();
       }, 2500);
+    } finally {
+      if (state.speakingButton === button) state.speakingButton = null;
+      button.classList.remove("speaking");
     }
   }
 
@@ -657,6 +1004,8 @@ function boot(): void {
     }
     delete card.dataset.busy;
     card.hidden = true;
+    hideFab();
+    state.inputTarget = null;
   }
 
   function scheduleHide(): void {
@@ -669,15 +1018,22 @@ function boot(): void {
 
   async function loadSettings(): Promise<void> {
     try {
-      const stored = (await chrome.storage.sync.get(toStorage(DEFAULTS))) as Partial<Settings>;
-      state.settings = { ...DEFAULTS, ...stored };
-    } catch {
-      try {
-        const response = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" });
-        if (response?.ok) state.settings = { ...DEFAULTS, ...response.settings };
-      } catch {
-        state.settings = { ...DEFAULTS };
+      const [stored, local] = await Promise.all([
+        chrome.storage.sync.get(toStorage(DEFAULTS)),
+        chrome.storage.local.get(["recentLangs"]).catch(() => ({}))
+      ]);
+      state.settings = sanitizeSettings({ ...DEFAULTS, ...(stored as object) });
+      const recent = (local as { recentLangs?: unknown }).recentLangs;
+      if (Array.isArray(recent)) state.recentLangs = recent.filter((item) => typeof item === "string");
+      const response = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" }).catch(() => null);
+      if (response?.ok && response.settings) {
+        state.settings = {
+          ...sanitizeSettings(response.settings),
+          llmConfigured: Boolean(response.settings.llmConfigured)
+        };
       }
+    } catch {
+      state.settings = { ...DEFAULTS };
     }
     sourceSelect.value = state.settings.sourceLang || "auto";
     targetSelect.value = state.settings.targetLang || "zh-TW";
@@ -851,5 +1207,36 @@ function bubbleStyles(): string {
         padding: 0;
       }
       .link:hover { color: var(--st-accent); }
+      .footer { flex-wrap: wrap; gap: 8px; }
+      .source, .target { white-space: pre-wrap; }
+      .phonetic { color: var(--st-muted); font-size: 13px; margin: 0 0 6px 32px; }
+      .section-label {
+        color: var(--st-muted); font-size: 11px; letter-spacing: .4px;
+        margin: 10px 0 4px 32px; text-transform: uppercase;
+      }
+      .example { display: block; color: var(--st-muted); font-size: 12px; margin-top: 2px; }
+      .example-line { font-size: 13px; line-height: 1.45; padding: 2px 0 2px 32px; white-space: pre-wrap; }
+      .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px 32px; }
+      .action-btn {
+        border: 1px solid var(--st-border); background: var(--st-surface2);
+        color: var(--st-text); border-radius: 999px; padding: 4px 10px;
+        font-size: 12px; cursor: pointer;
+      }
+      .action-btn:hover { border-color: var(--st-accent); color: var(--st-accent); }
+      .action-btn:disabled { opacity: .55; cursor: default; }
+      .action-btn:focus-visible, .fab:focus-visible {
+        outline: 2px solid var(--st-accent); outline-offset: 2px;
+      }
+      .speak.speaking { color: var(--st-accent); }
+      .compare-result { margin-top: 8px; }
+      .compare-target { margin-left: 32px; white-space: pre-wrap; }
+      .fab {
+        position: fixed; z-index: 2147483647; pointer-events: auto;
+        width: 30px; height: 30px; border-radius: 50%;
+        border: 1px solid var(--st-border); background: var(--st-surface);
+        color: var(--st-accent); font-size: 14px; font-weight: 600;
+        box-shadow: var(--st-shadow); cursor: pointer; padding: 0;
+      }
+      .fab:hover { background: var(--st-surface2); }
   `;
 }

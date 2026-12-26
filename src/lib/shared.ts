@@ -42,7 +42,110 @@ export const LANGUAGES: Language[] = [
   { code: "ro", name: "Romanian", native: "Română" },
   { code: "da", name: "Danish", native: "Dansk" },
   { code: "fi", name: "Finnish", native: "Suomi" },
-  { code: "no", name: "Norwegian", native: "Norsk" }
+  { code: "no", name: "Norwegian", native: "Norsk" },
+  { code: "af", name: "Afrikaans", native: "Afrikaans" },
+  { code: "am", name: "Amharic", native: "አማርኛ" },
+  { code: "az", name: "Azerbaijani", native: "Azərbaycan" },
+  { code: "be", name: "Belarusian", native: "Беларуская" },
+  { code: "bg", name: "Bulgarian", native: "Български" },
+  { code: "bn", name: "Bengali", native: "বাংলা" },
+  { code: "bs", name: "Bosnian", native: "Bosanski" },
+  { code: "ca", name: "Catalan", native: "Català" },
+  { code: "ceb", name: "Cebuano", native: "Cebuano" },
+  { code: "co", name: "Corsican", native: "Corsu" },
+  { code: "cy", name: "Welsh", native: "Cymraeg" },
+  { code: "eo", name: "Esperanto", native: "Esperanto" },
+  { code: "et", name: "Estonian", native: "Eesti" },
+  { code: "eu", name: "Basque", native: "Euskara" },
+  { code: "fa", name: "Persian", native: "فارسی" },
+  { code: "fy", name: "Frisian", native: "Frysk" },
+  { code: "ga", name: "Irish", native: "Gaeilge" },
+  { code: "gd", name: "Scottish Gaelic", native: "Gàidhlig" },
+  { code: "gl", name: "Galician", native: "Galego" },
+  { code: "gu", name: "Gujarati", native: "ગુજરાતી" },
+  { code: "ha", name: "Hausa", native: "Hausa" },
+  { code: "haw", name: "Hawaiian", native: "ʻŌlelo Hawaiʻi" },
+  { code: "hmn", name: "Hmong", native: "Hmong" },
+  { code: "hr", name: "Croatian", native: "Hrvatski" },
+  { code: "ht", name: "Haitian Creole", native: "Kreyòl ayisyen" },
+  { code: "hy", name: "Armenian", native: "Հայերեն" },
+  { code: "ig", name: "Igbo", native: "Igbo" },
+  { code: "is", name: "Icelandic", native: "Íslenska" },
+  { code: "jw", name: "Javanese", native: "Basa Jawa" },
+  { code: "ka", name: "Georgian", native: "ქართული" },
+  { code: "kk", name: "Kazakh", native: "Қазақша" },
+  { code: "km", name: "Khmer", native: "ខ្មែរ" },
+  { code: "kn", name: "Kannada", native: "ಕನ್ನಡ" },
+  { code: "ku", name: "Kurdish", native: "Kurdî" },
+  { code: "ky", name: "Kyrgyz", native: "Кыргызча" },
+  { code: "la", name: "Latin", native: "Latina" },
+  { code: "lb", name: "Luxembourgish", native: "Lëtzebuergesch" },
+  { code: "lo", name: "Lao", native: "ລາວ" },
+  { code: "lt", name: "Lithuanian", native: "Lietuvių" },
+  { code: "lv", name: "Latvian", native: "Latviešu" },
+  { code: "mg", name: "Malagasy", native: "Malagasy" },
+  { code: "mi", name: "Maori", native: "Te reo Māori" },
+  { code: "mk", name: "Macedonian", native: "Македонски" },
+  { code: "ml", name: "Malayalam", native: "മലയാളം" },
+  { code: "mn", name: "Mongolian", native: "Монгол" },
+  { code: "mr", name: "Marathi", native: "मराठी" },
+  { code: "mt", name: "Maltese", native: "Malti" },
+  { code: "my", name: "Burmese", native: "မြန်မာ" },
+  { code: "ne", name: "Nepali", native: "नेपाली" },
+  { code: "ny", name: "Chichewa", native: "Chichewa" },
+  { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ" },
+  { code: "ps", name: "Pashto", native: "پښتو" },
+  { code: "sk", name: "Slovak", native: "Slovenčina" },
+  { code: "sl", name: "Slovenian", native: "Slovenščina" },
+  { code: "sm", name: "Samoan", native: "Gagana Samoa" },
+  { code: "sn", name: "Shona", native: "chiShona" },
+  { code: "so", name: "Somali", native: "Soomaali" },
+  { code: "sq", name: "Albanian", native: "Shqip" },
+  { code: "sr", name: "Serbian", native: "Српски" },
+  { code: "st", name: "Sesotho", native: "Sesotho" },
+  { code: "su", name: "Sundanese", native: "Basa Sunda" },
+  { code: "sw", name: "Swahili", native: "Kiswahili" },
+  { code: "ta", name: "Tamil", native: "தமிழ்" },
+  { code: "te", name: "Telugu", native: "తెలుగు" },
+  { code: "tg", name: "Tajik", native: "Тоҷикӣ" },
+  { code: "ur", name: "Urdu", native: "اردو" },
+  { code: "uz", name: "Uzbek", native: "O‘zbek" },
+  { code: "xh", name: "Xhosa", native: "isiXhosa" },
+  { code: "yi", name: "Yiddish", native: "ייִדיש" },
+  { code: "yo", name: "Yoruba", native: "Yorùbá" },
+  { code: "zu", name: "Zulu", native: "isiZulu" },
+  { code: "pt-BR", name: "Portuguese (Brazil)", native: "Português (Brasil)" },
+  { code: "fil", name: "Filipino", native: "Filipino" },
+  { code: "nb", name: "Norwegian Bokmål", native: "Norsk bokmål" },
+  { code: "ak", name: "Akan", native: "Akan" },
+  { code: "ay", name: "Aymara", native: "Aymar aru" },
+  { code: "bho", name: "Bhojpuri", native: "भोजपुरी" },
+  { code: "brx", name: "Bodo", native: "बड़ो" },
+  { code: "ckb", name: "Kurdish (Sorani)", native: "کوردیی ناوەندی" },
+  { code: "doi", name: "Dogri", native: "डोगरी" },
+  { code: "dv", name: "Dhivehi", native: "ދިވެހި" },
+  { code: "ee", name: "Ewe", native: "Eʋegbe" },
+  { code: "ff", name: "Fulfulde", native: "Fulfulde" },
+  { code: "gn", name: "Guarani", native: "Guarani" },
+  { code: "gom", name: "Konkani", native: "कोंकणी" },
+  { code: "ilo", name: "Ilocano", native: "Ilokano" },
+  { code: "kok", name: "Konkani (Goan)", native: "कोंकणी" },
+  { code: "kri", name: "Krio", native: "Krio" },
+  { code: "lg", name: "Luganda", native: "Luganda" },
+  { code: "ln", name: "Lingala", native: "Lingála" },
+  { code: "mai", name: "Maithili", native: "मैथिली" },
+  { code: "mni", name: "Manipuri", native: "মৈতৈলোন্" },
+  { code: "nso", name: "Northern Sotho", native: "Sepedi" },
+  { code: "om", name: "Oromo", native: "Afaan Oromoo" },
+  { code: "qu", name: "Quechua", native: "Runasimi" },
+  { code: "rw", name: "Kinyarwanda", native: "Ikinyarwanda" },
+  { code: "sa", name: "Sanskrit", native: "संस्कृतम्" },
+  { code: "sd", name: "Sindhi", native: "سنڌي" },
+  { code: "si", name: "Sinhala", native: "සිංහල" },
+  { code: "ts", name: "Tsonga", native: "Xitsonga" },
+  { code: "tt", name: "Tatar", native: "Татарча" },
+  { code: "ug", name: "Uyghur", native: "ئۇيغۇرچە" },
+  { code: "wo", name: "Wolof", native: "Wolof" }
 ];
 
 export const DEFAULTS: Settings = {
@@ -51,33 +154,63 @@ export const DEFAULTS: Settings = {
   trigger: "auto",
   enableTts: true,
   skipInputs: true,
-  maxChars: 5000,
+  maxChars: 2000,
   appearance: "system",
   accentColor: "#1a73e8",
   uiLocale: "en",
   translator: "google",
   llmProvider: "openai",
   llmEndpoint: "",
-  llmModel: ""
+  llmModel: "",
+  enableHistory: true,
+  disabledSites: []
 };
 
 export const LLM_DEFAULTS: Record<
-  "openai" | "claude" | "gemini",
+  Settings["llmProvider"],
   { endpoint: string; model: string }
 > = {
   openai: {
     endpoint: "https://api.openai.com/v1/chat/completions",
-    model: "gpt-4o-mini"
+    model: "gpt-5.6-luna"
+  },
+  "openai-responses": {
+    endpoint: "https://api.openai.com/v1/responses",
+    model: "gpt-5.6-luna"
   },
   claude: {
     endpoint: "https://api.anthropic.com/v1/messages",
-    model: "claude-3-5-haiku-latest"
+    model: "claude-haiku-5-5"
   },
   gemini: {
     endpoint: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-2.0-flash"
+    model: "gemini-3.5-flash-lite"
+  },
+  deepseek: {
+    endpoint: "https://api.deepseek.com/v1/chat/completions",
+    model: "deepseek-flash"
+  },
+  openrouter: {
+    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+    model: "deepseek/deepseek-v4-flash"
+  },
+  ollama: {
+    endpoint: "http://localhost:11434/v1/chat/completions",
+    model: "qwen3:4b"
+  },
+  custom: {
+    endpoint: "",
+    model: ""
   }
 };
+
+/** Wire protocol behind each preset. */
+export function llmProtocol(provider: Settings["llmProvider"]): "openai" | "responses" | "claude" | "gemini" {
+  if (provider === "claude") return "claude";
+  if (provider === "gemini") return "gemini";
+  if (provider === "openai-responses") return "responses";
+  return "openai";
+}
 
 export const ACCENT_PRESETS = [
   "#1a73e8",
@@ -86,7 +219,7 @@ export const ACCENT_PRESETS = [
   "#c5221f",
   "#e37400",
   "#9334e6",
-  "#00897b",
+  "#5b7a99",
   "#d93025"
 ];
 
@@ -191,6 +324,11 @@ export function languageBanner(code: string, locale?: string): string {
 export function normalizeLang(code?: string | null): string {
   if (!code || code === "auto") return "auto";
   const lower = String(code).toLowerCase().replace(/_/g, "-");
+  if (lower === "iw") return "he";
+  if (lower === "jv") return "jw";
+  if (lower === "tl") return "fil";
+  if (lower === "pt-br") return "pt-BR";
+  if (lower === "nb" || lower === "nn") return "nb";
   if (lower === "zh-tw" || lower === "zh-hant" || lower === "zh-cht") return "zh-TW";
   if (lower === "zh-cn" || lower === "zh" || lower === "zh-hans" || lower === "zh-chs") {
     return "zh-CN";
@@ -201,9 +339,10 @@ export function normalizeLang(code?: string | null): string {
 
 export function ttsLang(code?: string | null): string {
   const normalized = normalizeLang(code);
-  if (normalized === "zh-TW") return "zh-TW";
-  if (normalized === "zh-CN") return "zh-CN";
-  return normalized === "auto" ? "en" : normalized;
+  if (normalized === "auto") return "en";
+  if (normalized === "fil") return "tl";
+  if (normalized === "nb") return "no";
+  return normalized;
 }
 
 export const GOOGLE_TTS_LIMIT = 180;
@@ -367,11 +506,8 @@ export function shouldHideTranslation(
       if (canPreHideByScript(tl) && textLooksLikeLanguage(String(original), tl)) {
         return true;
       }
-      // Han targets are excluded from canPreHideByScript (zh-CN ↔ zh-TW), but pure
-      // Han selections that already match the target should not open the bubble.
-      if ((tl === "zh-TW" || tl === "zh-CN") && textLooksLikeLanguage(String(original), tl)) {
-        return true;
-      }
+      // Han targets never pre-hide: zh-CN ↔ zh-TW conversion is a real
+      // translation, and script alone cannot tell simplified from traditional.
     }
   }
   return false;
@@ -457,6 +593,16 @@ export function parseGoogleResult(
   }
 
   const alternatives: string[] = [];
+  // dt=ss synonyms: [[pos, [[syn, ...], ...]], ...]
+  if (Array.isArray(root[11])) {
+    for (const group of root[11]) {
+      const rows = Array.isArray(group) && Array.isArray(group[1]) ? group[1] : [];
+      for (const row of rows) {
+        const syns = Array.isArray(row) && Array.isArray(row[0]) ? row[0] : [];
+        for (const syn of syns) if (typeof syn === "string" && syn) alternatives.push(syn);
+      }
+    }
+  }
   if (Array.isArray(root[5])) {
     for (const chunk of root[5]) {
       const words = Array.isArray(chunk?.[2])
@@ -466,7 +612,18 @@ export function parseGoogleResult(
     }
   }
 
+  // dt=rm transliteration rows: [null, null, targetTranslit, sourceTranslit]
+  let phonetic = "";
+  let transliteration = "";
+  for (const item of sentences) {
+    if (!Array.isArray(item)) continue;
+    if (!transliteration && typeof item[2] === "string" && item[2]) transliteration = item[2];
+    if (!phonetic && typeof item[3] === "string" && item[3]) phonetic = item[3];
+  }
+
   return {
+    phonetic: phonetic || undefined,
+    transliteration: transliteration || undefined,
     original: sourceText,
     // Keep empty when Google returned no sentences — callers must treat as error,
     // not as a no-op hide (translated === original).
@@ -629,11 +786,26 @@ export function applyTheme(
   return tokens;
 }
 
-export function languageOptionsHtml(includeAuto: boolean, locale?: string): string {
+export function languageOptionsHtml(
+  includeAuto: boolean,
+  locale?: string,
+  recent: string[] = [],
+  recentLabel = "Recent",
+  allLabel = "All languages"
+): string {
   const items = includeAuto ? LANGUAGES : LANGUAGES.filter((item) => item.code !== "auto");
-  return items
-    .map((item) => `<option value="${item.code}">${escapeHtml(languageName(item.code, locale))}</option>`)
-    .join("");
+  const option = (item: Language) =>
+    `<option value="${item.code}">${escapeHtml(languageName(item.code, locale))}</option>`;
+  const recentItems = unique(recent.map((code) => normalizeLang(code)))
+    .map((code) => items.find((item) => item.code === code))
+    .filter((item): item is Language => Boolean(item) && item!.code !== "auto")
+    .slice(0, 5);
+  if (!recentItems.length) return items.map(option).join("");
+  const rest = items.filter((item) => !recentItems.includes(item));
+  return (
+    `<optgroup label="${escapeAttr(recentLabel)}">${recentItems.map(option).join("")}</optgroup>` +
+    `<optgroup label="${escapeAttr(allLabel)}">${rest.map(option).join("")}</optgroup>`
+  );
 }
 
 export function escapeHtml(value: unknown): string {
@@ -670,8 +842,15 @@ export function sanitizeHttpUrl(value: string): string {
   if (!raw) return "";
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-    return url.toString();
+    if (url.protocol === "https:") return url.toString();
+    // Plain http would leak the API key and selected text; allow local nodes only.
+    if (
+      url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]")
+    ) {
+      return url.toString();
+    }
+    return "";
   } catch {
     return "";
   }
@@ -680,4 +859,272 @@ export function sanitizeHttpUrl(value: string): string {
 export function originPattern(url: string): string {
   const parsed = new URL(url);
   return `${parsed.origin}/*`;
+}
+
+
+export const MAX_CHARS_HARD = 5000;
+export const MAX_CHARS_MIN = 100;
+
+export function clampMaxChars(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULTS.maxChars;
+  return Math.min(Math.max(Math.floor(n), MAX_CHARS_MIN), MAX_CHARS_HARD);
+}
+
+export function codePointLength(text: string): number {
+  return Array.from(String(text || "")).length;
+}
+
+/** Decide whether a selection exceeds the character limit before sending anything. */
+export function charLimitDecision(
+  text: string,
+  maxChars: unknown
+): { over: boolean; count: number; limit: number; limited: string } {
+  const limit = clampMaxChars(maxChars);
+  const count = codePointLength(text);
+  return { over: count > limit, count, limit, limited: truncateCodePoints(text, limit) };
+}
+
+/** Normalize whitespace while preserving paragraph line breaks. */
+export function normalizeTextPreserve(value: unknown): string {
+  return String(value || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t\f\v ]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function isRtlLang(code: string | undefined): boolean {
+  const lang = normalizeLang(code);
+  return ["ar", "he", "fa", "ur", "ps", "yi", "ckb", "sd", "ug", "dv"].includes(lang);
+}
+
+const SIMPLIFIED_ONLY = "这们个为国时过进远运还对开关闭问间闻阅队阳阴际陆陈随难雾静页顶项顺须顾顿颁颂预领频题颜风飞饭饮饰饱饲饶馆馈馒马驱驳驻驶驾骂骄骆验骑骗骚骤骨骸髅鱼鲁鲜鲸鸟鸡鸣鸥鸭鹅鹏鹤鹰鹿麦麻黄黑默";
+const TRADITIONAL_ONLY = "這們個為國時過進遠運還對開關閉問間聞閱隊陽陰際陸陳隨難霧靜頁頂項順須顧頓頒頌預領頻題顏風飛飯飲飾飽飼饒館饋饅馬驅駁駐駛駕罵驕駱驗騎騙騷驟骨骸髏魚魯鮮鯨鳥雞鳴鷗鴨鵝鵬鶴鷹鹿麥麻黃黑默麼麼裡裏點萬與專東絲丟兩嚴喪豐臨為麗舉麼義烏樂喬習鄉書買亂爭於虧亞產畝親褻褻";
+
+function countCharsIn(text: string, set: string): number {
+  let n = 0;
+  for (const ch of text) if (set.includes(ch)) n += 1;
+  return n;
+}
+
+const LATIN_STOPWORDS: Record<string, string[]> = {
+  en: ["the", "and", "is", "of", "to", "in", "that", "it", "was", "for", "on", "are", "with", "as", "this"],
+  es: ["el", "la", "de", "que", "los", "del", "las", "por", "con", "una", "para", "está", "como"],
+  fr: ["le", "la", "de", "et", "les", "des", "est", "une", "dans", "que", "qui", "pour", "pas"],
+  de: ["der", "die", "und", "ist", "das", "den", "von", "mit", "sich", "des", "auf", "für", "ist"],
+  pt: ["o", "a", "de", "e", "do", "da", "em", "um", "para", "com", "não", "uma", "os"],
+  it: ["il", "di", "che", "e", "la", "per", "un", "in", "con", "del", "sono", "le"],
+  nl: ["de", "het", "een", "van", "ik", "te", "dat", "die", "in", "een", "hij", "het", "niet"],
+  id: ["yang", "dan", "di", "untuk", "tidak", "ini", "dengan", "dari", "adalah", "akan"],
+  vi: ["của", "và", "là", "trong", "không", "có", "người", "được", "cho", "một"],
+  tr: ["bir", "ve", "bu", "da", "de", "için", "çok", "en", "ne", "kadar"]
+};
+
+/**
+ * Best-effort source-language detection from script + stopwords.
+ * Used when an engine (LLM/MyMemory/Chrome) does not report the source,
+ * so TTS voice / swap / more-link use the real language instead of "auto".
+ */
+export function detectLanguage(text: string): string {
+  const sample = compactText(text);
+  if (!sample) return "auto";
+  const han = countMatches(sample, /\p{Script=Han}/gu);
+  const kana = countMatches(sample, /[\p{Script=Hiragana}\p{Script=Katakana}]/gu);
+  const hangul = countMatches(sample, /\p{Script=Hangul}/gu);
+  const cyrillic = countMatches(sample, /\p{Script=Cyrillic}/gu);
+  const arabic = countMatches(sample, /\p{Script=Arabic}/gu);
+  const hebrew = countMatches(sample, /\p{Script=Hebrew}/gu);
+  const thai = countMatches(sample, /\p{Script=Thai}/gu);
+  const greek = countMatches(sample, /\p{Script=Greek}/gu);
+  const devanagari = countMatches(sample, /\p{Script=Devanagari}/gu);
+  const latin = countMatches(sample, /\p{Script=Latin}/gu);
+  const total = han + kana + hangul + cyrillic + arabic + hebrew + thai + greek + devanagari + latin;
+  if (total === 0) return "auto";
+  if (kana >= 1 && kana / total >= 0.08) return "ja";
+  if (hangul / total >= 0.3) return "ko";
+  if (han / total >= 0.3) {
+    const simp = countCharsIn(sample, SIMPLIFIED_ONLY);
+    const trad = countCharsIn(sample, TRADITIONAL_ONLY);
+    if (simp > trad) return "zh-CN";
+    if (trad > simp) return "zh-TW";
+    return "zh-TW";
+  }
+  if (cyrillic / total >= 0.3) {
+    if (/[іїєґІЇЄҐ]/.test(sample)) return "uk";
+    if (/[ўЎ]/.test(sample)) return "be";
+    if (/[ѓќЃЌ]/.test(sample)) return "mk";
+    return "ru";
+  }
+  if (arabic / total >= 0.3) {
+    if (/[پچگژ]/.test(sample)) return "fa";
+    if (/[ٹڈڑے]/.test(sample)) return "ur";
+    return "ar";
+  }
+  if (hebrew / total >= 0.3) return "he";
+  if (thai / total >= 0.3) return "th";
+  if (greek / total >= 0.3) return "el";
+  if (devanagari / total >= 0.3) return "hi";
+  if (latin / total >= 0.4) {
+    const words = sample.toLowerCase().split(/[^a-zà-ÿ']+/).filter(Boolean);
+    let best = "en";
+    let bestScore = 0;
+    for (const [lang, stops] of Object.entries(LATIN_STOPWORDS)) {
+      const score = words.filter((w) => stops.includes(w)).length;
+      if (score > bestScore) {
+        bestScore = score;
+        best = lang;
+      }
+    }
+    if (/[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/.test(sample.toLowerCase())) return "vi";
+    if (/[ğışİ]/.test(sample)) return "tr";
+    if (/[ñ¿¡]/.test(sample) && best === "en") return "es";
+    if (/[äöüß]/.test(sample.toLowerCase()) && best === "en") return "de";
+    if (/[àâçéèêëîïôûù]/.test(sample.toLowerCase()) && best === "en") return "fr";
+    return best;
+  }
+  return "auto";
+}
+
+/** Split text into TTS chunks (sentence-aware, each ≤ limit code points). */
+export function chunkTextForTts(text: string, limit = GOOGLE_TTS_LIMIT): string[] {
+  const clean = normalizeTextPreserve(text).replace(/\n+/g, " ");
+  if (!clean) return [];
+  const sentences = clean.match(/[^.!?。！？;；\n]+[.!?。！？;；]?/g) || [clean];
+  const chunks: string[] = [];
+  let current = "";
+  const pushLong = (piece: string) => {
+    let rest = piece;
+    while (codePointLength(rest) > limit) {
+      const head = truncateCodePoints(rest, limit);
+      const cut = Math.max(head.lastIndexOf(" "), head.lastIndexOf("，"), head.lastIndexOf(","));
+      const take = cut > limit * 0.4 ? head.slice(0, cut) : head;
+      chunks.push(take.trim());
+      rest = rest.slice(take.length).trim();
+    }
+    if (rest) current = rest;
+  };
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    if (codePointLength(sentence) > limit) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      pushLong(sentence);
+      continue;
+    }
+    const joined = current ? `${current} ${sentence}` : sentence;
+    if (codePointLength(joined) <= limit) {
+      current = joined;
+    } else {
+      chunks.push(current);
+      current = sentence;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.filter(Boolean);
+}
+
+/** Bounded LRU cache (pure logic, unit-tested). */
+export class LruCache<V> {
+  private map = new Map<string, V>();
+  private capacity: number;
+  constructor(capacity = 200) {
+    this.capacity = capacity;
+  }
+  get(key: string): V | undefined {
+    const value = this.map.get(key);
+    if (value === undefined) return undefined;
+    this.map.delete(key);
+    this.map.set(key, value);
+    return value;
+  }
+  set(key: string, value: V): void {
+    if (this.map.has(key)) this.map.delete(key);
+    this.map.set(key, value);
+    while (this.map.size > this.capacity) {
+      const oldest = this.map.keys().next().value as string;
+      this.map.delete(oldest);
+    }
+  }
+  get size(): number {
+    return this.map.size;
+  }
+  clear(): void {
+    this.map.clear();
+  }
+}
+
+const APPEARANCES = ["light", "dark", "system", "chrome"];
+const TRIGGERS = ["auto", "button"];
+const TRANSLATORS = ["google", "llm", "chrome"];
+const LLM_PROVIDERS = ["openai", "openai-responses", "claude", "gemini", "deepseek", "openrouter", "ollama", "custom"];
+
+/** Validate untrusted stored settings; unknown/invalid values fall back to defaults. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const pick = <T extends string>(value: unknown, allowed: string[], fallback: T): T =>
+    typeof value === "string" && allowed.includes(value) ? (value as T) : fallback;
+  const langOr = (value: unknown, fallback: string, allowAuto: boolean): string => {
+    const normalized = normalizeLang(typeof value === "string" ? value : "");
+    if (!normalized || normalized === "auto") return allowAuto ? "auto" : fallback;
+    return LANGUAGES.some((item) => item.code === normalized) ? normalized : fallback;
+  };
+  return {
+    targetLang: langOr(input.targetLang, DEFAULTS.targetLang, false),
+    sourceLang: langOr(input.sourceLang, DEFAULTS.sourceLang, true),
+    trigger: pick(input.trigger, TRIGGERS, DEFAULTS.trigger),
+    enableTts: typeof input.enableTts === "boolean" ? input.enableTts : DEFAULTS.enableTts,
+    skipInputs: typeof input.skipInputs === "boolean" ? input.skipInputs : DEFAULTS.skipInputs,
+    maxChars: clampMaxChars(input.maxChars),
+    appearance: pick(input.appearance, APPEARANCES, DEFAULTS.appearance),
+    accentColor: normalizeHex(input.accentColor) || DEFAULTS.accentColor,
+    uiLocale: input.uiLocale === "zh-TW" ? "zh-TW" : "en",
+    translator: pick(input.translator, TRANSLATORS, DEFAULTS.translator),
+    llmProvider: pick(input.llmProvider, LLM_PROVIDERS, DEFAULTS.llmProvider),
+    llmEndpoint: typeof input.llmEndpoint === "string" ? sanitizeHttpUrl(input.llmEndpoint) : "",
+    llmModel: typeof input.llmModel === "string" ? input.llmModel.trim().slice(0, 200) : "",
+    enableHistory: typeof input.enableHistory === "boolean" ? input.enableHistory : DEFAULTS.enableHistory,
+    disabledSites: Array.isArray(input.disabledSites)
+      ? unique(
+          input.disabledSites
+            .filter((item): item is string => typeof item === "string")
+            .map((item) => item.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0])
+            .filter(Boolean)
+        ).slice(0, 200)
+      : []
+  };
+}
+
+export function isSiteDisabled(disabledSites: string[] | undefined, hostname: string): boolean {
+  const host = String(hostname || "").toLowerCase();
+  return Boolean(host) && (disabledSites || []).some((site) => host === site || host.endsWith(`.${site}`));
+}
+
+
+/** Map our language codes to what each provider's endpoint expects. */
+export function providerLang(code: string, provider: "google" | "mymemory" | "tts" | "chrome"): string {
+  const lang = normalizeLang(code);
+  if (lang === "auto") return provider === "mymemory" ? "Autodetect" : "auto";
+  if (provider === "google") {
+    if (lang === "fil") return "tl";
+    if (lang === "nb") return "no";
+    return lang;
+  }
+  if (provider === "mymemory") {
+    if (lang === "fil") return "tl";
+    if (lang === "jw") return "jv";
+    if (lang === "nb" || lang === "no") return "nb";
+    return lang;
+  }
+  if (provider === "chrome") {
+    if (lang === "fil") return "tl";
+    if (lang === "jw") return "jv";
+    if (lang === "no") return "nb";
+    return lang;
+  }
+  return lang;
 }

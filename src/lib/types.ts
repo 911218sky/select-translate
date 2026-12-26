@@ -1,8 +1,16 @@
 export type Appearance = "light" | "dark" | "system" | "chrome";
 export type TriggerMode = "auto" | "button";
 export type UiLocale = "zh-TW" | "en";
-export type Translator = "google" | "llm";
-export type LlmProvider = "openai" | "claude" | "gemini";
+export type Translator = "google" | "llm" | "chrome";
+export type LlmProvider =
+  | "openai"
+  | "openai-responses"
+  | "claude"
+  | "gemini"
+  | "deepseek"
+  | "openrouter"
+  | "ollama"
+  | "custom";
 export type ColorScheme = "light" | "dark";
 export interface Language {
   code: string;
@@ -24,6 +32,22 @@ export interface Settings {
   llmProvider: LlmProvider;
   llmEndpoint: string;
   llmModel: string;
+  /** Record translations in local history (never synced). */
+  enableHistory: boolean;
+  /** Hostnames where auto/button translation is disabled (manual still works). */
+  disabledSites: string[];
+  /** Runtime-only flag from background: an LLM endpoint/key is configured. Not persisted. */
+  llmConfigured?: boolean;
+}
+
+export interface HistoryEntry {
+  id: string;
+  original: string;
+  translated: string;
+  sourceLang: string;
+  targetLang: string;
+  provider: string;
+  ts: number;
 }
 
 export interface DictionaryEntry {
@@ -57,8 +81,10 @@ export interface TranslateResult {
   definitions: DefinitionGroup[];
   examples: string[];
   alternatives: string[];
-  provider: "google" | "mymemory" | "openai" | "claude" | "gemini";
+  provider: "google" | "mymemory" | "openai" | "claude" | "gemini" | "chrome";
   warning?: string;
+  phonetic?: string;
+  transliteration?: string;
 }
 
 export interface ThemeTokens {
@@ -94,6 +120,10 @@ export interface TranslateMessage {
   targetLang?: string;
   /** Client request id used to cancel superseded in-flight translates. */
   requestId?: number;
+  /** Explicit engine for dual-engine compare; bypasses settings.translator. */
+  providerOverride?: "google" | "llm";
+  /** Compare requests are not recorded in history. */
+  compare?: boolean;
 }
 
 export interface SpeakMessage {
@@ -146,6 +176,43 @@ export interface TestLlmMessage {
   type: "TEST_LLM";
 }
 
+export interface StopSpeakMessage {
+  type: "STOP_SPEAK";
+}
+
+export interface AddFavoriteMessage {
+  type: "ADD_FAVORITE";
+  entry: Omit<HistoryEntry, "id" | "ts">;
+}
+
+export interface GetLibraryMessage {
+  type: "GET_LIBRARY";
+}
+
+export interface ClearHistoryMessage {
+  type: "CLEAR_HISTORY";
+}
+
+export interface RemoveFavoriteMessage {
+  type: "REMOVE_FAVORITE";
+  id: string;
+}
+
+export interface OffscreenStopMessage {
+  type: "OFFSCREEN_STOP";
+}
+
+export interface OffscreenChromeTranslateMessage {
+  type: "OFFSCREEN_CHROME_TRANSLATE";
+  text: string;
+  sourceLang: string;
+  targetLang: string;
+}
+
+export interface TranslateInputMessage {
+  type: "TRANSLATE_INPUT";
+}
+
 export interface Secrets {
   llmApiKey: string;
 }
@@ -161,6 +228,14 @@ export type ExtensionMessage =
   | SaveSecretsMessage
   | ListLlmModelsMessage
   | TestLlmMessage
+  | StopSpeakMessage
+  | AddFavoriteMessage
+  | GetLibraryMessage
+  | ClearHistoryMessage
+  | RemoveFavoriteMessage
+  | OffscreenStopMessage
+  | OffscreenChromeTranslateMessage
+  | TranslateInputMessage
   | { type: "GET_SETTINGS" }
   | { type: "OPEN_OPTIONS" }
   | { type: "PING" }
@@ -175,6 +250,10 @@ export interface OkResponse<T = unknown> {
   tabId?: number | null;
   models?: string[];
   audio?: string;
+  history?: HistoryEntry[];
+  favorites?: HistoryEntry[];
+  translated?: string;
+  detectedLang?: string;
 }
 
 export interface ErrorResponse {
