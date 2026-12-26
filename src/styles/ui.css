@@ -36,9 +36,9 @@ button, input, select, textarea {
   display: flex;
   gap: 12px;
   align-items: center;
-  max-width: 760px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 28px 24px 8px;
+  padding: 32px 32px 8px;
 }
 
 .topbar img {
@@ -74,11 +74,12 @@ h2 {
 }
 
 .options main {
-  max-width: 760px;
+  max-width: 1160px;
   margin: 0 auto 48px;
-  padding: 8px 24px 24px;
+  padding: 8px 32px 24px;
   display: grid;
   gap: 16px;
+  align-items: start;
 }
 
 .card {
@@ -115,7 +116,7 @@ h2 {
 
 .setting.stack {
   display: grid;
-  grid-template-columns: 1fr minmax(180px, 240px);
+  grid-template-columns: minmax(180px, 1fr) minmax(220px, 320px);
   align-items: center;
 }
 
@@ -499,4 +500,30 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .result-actions button:hover { border-color: var(--st-accent); color: var(--st-accent); }
 @media (max-width: 640px) {
   .library-item { flex-direction: column; }
+}
+
+/* Options is a full tab page: use the desktop width with two columns. */
+@media (min-width: 1024px) {
+  .options main {
+    grid-template-columns: minmax(340px, 5fr) minmax(440px, 7fr);
+  }
+  .card-appearance { grid-column: 1; }
+  .card-translation { grid-column: 2; grid-row: 1 / span 2; }
+  .card-howto { grid-column: 1; }
+  .card-library { grid-column: 1 / -1; }
+  .card-library .library-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .setting-desc, .section-desc { max-width: 52ch; }
+}
+@media (max-width: 900px) {
+  .topbar, .options main { padding-left: 20px; padding-right: 20px; }
+}
+
+.options .setting > span:first-child { flex: 1 1 auto; min-width: 0; }
+.options .segmented, .options .swatches { flex: 0 0 auto; }
+@media (min-width: 1024px) {
+  .card-appearance .setting { flex-direction: column; align-items: stretch; gap: 10px; }
+  .card-appearance .segmented { align-self: flex-start; }
+  .card-appearance .swatches { justify-content: flex-start; max-width: none; }
 }

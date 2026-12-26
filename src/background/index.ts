@@ -192,7 +192,9 @@ async function handleMessage(message: ExtensionMessage, sender: chrome.runtime.M
     return { ok: true, tabId: sender.tab?.id || null };
   }
   if (message?.type === "OPEN_OPTIONS") {
-    await chrome.runtime.openOptionsPage();
+    // Always open settings as a full browser tab with its own URL, never
+    // inside the small toolbar popup frame.
+    await chrome.tabs.create({ url: chrome.runtime.getURL("src/options/index.html") });
     return { ok: true };
   }
   if (message?.type === "GET_CHROME_THEME") {

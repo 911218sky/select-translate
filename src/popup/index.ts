@@ -57,6 +57,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
   updateCharCount();
 });
 
+document.getElementById("options")?.addEventListener("click", (event) => {
+  // Open settings in a full tab; a plain link would load the options page
+  // inside this small popup frame.
+  event.preventDefault();
+  void chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }).finally(() => window.close());
+});
+
 document.getElementById("translate")?.addEventListener("click", () => {
   void translate();
 });
